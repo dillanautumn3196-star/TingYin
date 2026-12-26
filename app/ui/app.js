@@ -121,7 +121,7 @@ async function perform(a,val,el){
     if(a==='screen')return document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
     if(!word())return
     if(a==='mic'){if(s.voiceMode==='pause'){media.mute();media.sync();return}if(s.paused){s.paused=false;render();media.unpause()}void media.microphone().catch(fail);return}
-    if(a==='sound'){s.paused=false;media.replay();return}
+    if(a==='sound'){s.paused=false;media.replay('en',true);return}
     if(a==='star'||a==='save'){
        const w=word().word;await act(a==='save'?'star':'toggle')
        toast((word().starred?'已收藏 ':'已取消收藏 ')+w,a==='save'?'':'undo');return
@@ -145,10 +145,14 @@ function run(a,val='',el=null,bound=null){
  chain=chain.then(job,job);return chain
 }
 let down=''
-document.addEventListener('pointerdown',e=>{if(s.v)media.cancelAuto();down=s.v&&e.target.closest('.study')?s.v.g.id+':'+s.v.g.turn:''})
+document.addEventListener('pointerdown',e=>{
+ if(s.v&&e.target.closest('button[data-a]'))media.cancelAuto()
+ down=s.v&&e.target.closest('.study')?s.v.g.id+':'+s.v.g.turn:''
+})
 document.addEventListener('click',e=>{
  const el=e.target.closest('button[data-a]')
  if(!el||el.disabled)return
+ if(s.v&&!e.detail)media.cancelAuto()
  if(e.detail&&['next','confirm'].includes(el.dataset.a)&&performance.now()-lastVoiceMove<300)return
  run(el.dataset.a,el.dataset.v,el,e.detail?down:'')
 })
@@ -183,7 +187,7 @@ setInterval(async()=>{
   if(!s.fault&&v.day!==s.h.day&&s.view==='home'&&!modal.open)await nav()
  }catch(e){fail(e)}
 },1600)
-let lastVoiceMove=-10000,lastVoiceTurn=''
+let lastVoiceMove=-10000,lastVoiceTurn='',lastNext=null
 function freeze(message){
  if(!word())return
  s.paused=true;media.stopTurn();media.mute()
@@ -207,13 +211,20 @@ async function spoken({answer:r,key}){
  const g=s.v.g,here=g.id+':'+g.turn===key
  if(r.v&&r.v.g.id===g.id&&r.v.g.rev>g.rev&&r.v.g.turn===g.turn){
   s.v=r.v
-  if(!here||r.action==='match')render()
+  if(!here)render()
  }
  if(!here||!word())return
  const a=r.action
+ if(a==='reheard'){media.listenAgain();media.heardAgain(r.manual);return}
+ // With playback off a repeated Next can already be starting as the new
+ // card appears. Suppress only that same command at the turn boundary.
+ // Word matches, a different command, and deliberate later skips still work.
+ if(a==='next'&&lastNext?.key===key&&r.began<lastNext.until){
+  media.listenAgain();media.resumeAuto();return
+ }
  if(a==='fallback'){s.audioMissing=true;render();return}
  if(a==='unmask'){if(s.mask){s.mask=false;render()}return}
- if(a==='match'){s.confidence=r.confidence??null;render();media.feedback();return}
+ if(a==='match'){s.confidence=r.confidence??null;render();media.feedback(r.manual);return}
  if(a==='pause'&&media.live()){
    media.stopTurn();s.paused=true;s.voiceMode='pause';render();media.listenAgain();return
  }
@@ -231,21 +242,30 @@ async function spoken({answer:r,key}){
  if(a==='next'||a==='auto'||a==='listened'){lastVoiceMove=performance.now();lastVoiceTurn=key}
  if(a==='retry'||a==='unknown'||a==='stale'){
    media.listenAgain()
-   media.status(a==='unknown'?'暂不支持这个词的识别 · 可按 '+shortcut('confirm')+' 确认':'没听清 · 可重读或手动继续')
+   if(current().state==='done'){media.resumeAuto();return}
+   const retry=task().method==='read'&&prefs().readMic?'未匹配到当前词 · 再读一遍或按 '+shortcut('confirm')+' 确认':'没听清口令 · 可以再说一次'
+   media.status(a==='unknown'?'暂不支持这个词的识别 · 可按 '+shortcut('confirm')+' 确认':retry)
    return
  }
+ const previous=a==='auto'&&task().method==='read'&&prefs().readDelay===.18&&current().origin==='mic'?
+   {text:word().word,confidence:s.confidence}:null
  const op=({auto:'next',listened:'listened',repeat:'sound',previous:'recent',forgot:'rate',fuzzy:'rate',remember:'rate'})[a]||a
  try{
   if(op==='listened')return await act('listen')
   await perform(op,a)
  }finally{if(lastVoiceTurn===key)lastVoiceTurn=''}
+ if(a==='next'&&s.v?.g.id===g.id&&s.v.g.turn===g.turn+1){
+  lastNext={key:g.id+':'+s.v.g.turn,until:performance.now()+150}
+ }
+ if(previous&&s.v?.g.id===g.id&&s.v.g.turn===g.turn+1)media.showPrevious(previous.text,previous.confidence)
  if(word()&&s.v.g.turn===g.turn&&!s.paused&&!modal.open&&op!=='sound'){
    media.listenAgain()
-   if(a==='save')media.auto()
+   if(['hint','reveal'].includes(a))media.cancelAuto()
+   else media.resumeAuto()
  }
 }
 setupSettingsChange(run)
-media.configure((answer,key)=>run('voice',{answer,key}),freeze)
+media.configure((answer,key)=>run('voice',{answer,key},null,answer.valid),freeze)
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&s.v){
   if(task()?.method==='listen'&&prefs().background)media.mute()

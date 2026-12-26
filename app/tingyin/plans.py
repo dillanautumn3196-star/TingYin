@@ -111,6 +111,7 @@ class Plans:
             if isinstance(default,str):need(isinstance(v,str) and len(v)<=512,'设置项无效。')
             if isinstance(default,list):need(isinstance(v,list) and len(v)<=100,'最多保留 100 个方案。')
         p=dict(self.prefs(),**patch)
+        need(p['readDelay'] in (0,.18,.6,1.5,3),'请选择支持的跟读速度。')
         need(p['theme'] in ('light','dark','auto') and p['auto'] in (0,.6,1.5,3) and p['rate'] in (.7,.8,.9,1,1.1,1.2,1.3,1.5),'请选择支持的外观与语速。')
         need(0<=p['volume']<=1 and p['listenTimes'] in (1,2,3) and 0<=p['listenGap']<=10,'播放参数超出范围。')
         keys=p['hotkeys']

@@ -5,8 +5,8 @@ import {shortcut} from './keys.js'
 const clips=new Map()
 let output,player,analyser,playEnd,playId=0,stream,input,capture,request=0,gate=0
 let speaking=false,reading=false,frame=0,meter=0,seal=null,emit,pcmEpoch=1,pending=0
-let counter=0,autoTimer=null,check=null,unlock=0,loop=0,started=0,lastDevice='',lastPlay=0
-let onPause,modal=false,preparing=false,opening=0,lostFocus=false
+let advance=null,probe=null,probeId=0,intervention=0,unlock=0,loop=0,started=0,lastDevice='',lastPlay=0
+let onPause,modal=false,preparing=false,opening=0,lostFocus=false,onset=0,rehearsal=''
 const wait=n=>new Promise(r=>setTimeout(r,n))
 export const live=()=>!!stream
 export const requesting=()=>opening!==0&&opening===request
@@ -17,6 +17,10 @@ const playable=()=>word()&&!s.paused&&!modal&&s.view==='study'
 const listens=()=>playable()&&(!document.hidden||task().method==='listen'&&prefs().background)
 const now=()=>s.v?.g.id+':'+s.v?.g.turn
 const loaded=()=>current()?.state==='done'
+const afterRead=()=>task()?.method==='read'&&loaded()
+const delaySeconds=()=>task()?.method==='read'?prefs().readDelay:prefs().auto
+const rehearse=()=>!s.voiceMode&&afterRead()&&prefs().readMic
+const awaitingReread=()=>rehearsal===now()&&rehearse()
 const canHear=()=>playable()||(word()&&s.voiceMode&&live())
 const sample=()=>!s.voiceMode&&task()?.method==='read'&&!loaded()&&prefs().readMic
 function base64(buffer){
@@ -78,8 +82,9 @@ export function sync(){
  if(!word())return
  if(s.paused)status(s.voiceMode==='pause'?'暂停中 · 麦克风仅听 Resume · 可点击关麦':'已暂停 · 按 '+shortcut('pause')+' 继续')
  else if(player)status('正在播放')
- else if(reading)status('正在识别 · 可直接下一词')
- else if(speaking)status('正在听')
+ else if(reading)status(afterRead()?'已记录 · 正在识别':'正在识别 · 可直接下一词')
+ else if(speaking)status(afterRead()?'已记录 · 正在听':'正在听')
+ else if(live()&&awaitingReread())status('已记录 · 再读一遍或按 '+shortcut('next')+' 继续')
  else if(loaded()){
    const count=s.v.g.slots.filter(x=>x.e===word().id&&x.state==='done'&&!x.prior).length
    const extra=prefs().confidence&&current().origin==='mic'&&Number.isInteger(s.confidence)?'识别置信度 '+s.confidence+'/100':'可以继续'
@@ -96,10 +101,12 @@ function listen(){
  idleCapture()
  if(!capture||!canHear()||document.hidden||preparing||player||reading)return
  if(performance.now()<unlock){const next=gate;setTimeout(()=>{if(gate===next)listen()},Math.max(1,unlock-performance.now()+1));return}
- if(!sample()&&!prefs().commands)return
- capture.port.postMessage(gate)
+ if(!sample()&&!prefs().commands&&!awaitingReread())return
+ const phrase=(sample()||awaitingReread())&&/[\s-]/.test(word().word.trim())||task()?.method==='recall'
+ capture.port.postMessage({type:'arm',generation:gate,phrase})
 }
 export function mute(cancel=true){
+ cancelAuto()
  s.voiceMode=''
  request++
  if(cancel){
@@ -161,61 +168,116 @@ export async function microphone(){
 function message({data:d}){
  if(d.generation!==gate||!canHear()||preparing||player)return
  if(d.type==='meter'){meter=d.peak*4;return}
- if(d.type==='checkpoint'){if(check&&check.seq===d.seq)check.done(!d.active);return}
- if(d.type==='onset'){speaking=true;cancelAuto();status('正在听');return}
+ if(d.type==='checkpoint'){if(probe?.seq===d.seq)probe.done(d.active?'busy':'idle');return}
+ if(d.type==='onset'){onset=performance.now();speaking=true;holdAuto();status(afterRead()?'已记录 · 正在听':'正在听');return}
  if(!d.pcm)return
- const stamp=now(),epoch=pcmEpoch,pauseId=s.pauseId,t=target(),elapsed=duration(),control=s.voiceMode||''
+ const stamp=now(),epoch=pcmEpoch,pauseId=s.pauseId,t=target(),elapsed=duration(),control=s.voiceMode||'',manual=intervention
+ const again=rehearse(),began=onset
  speaking=false
  idleCapture()
- if(d.cut){status('录音过长，请分开重读');listen();return}
- if(pending>=3){status('识别任务较多，请按 '+shortcut('confirm')+' 手动确认');listen();return}
+ if(d.cut||pending>=3){
+  listen()
+  if(loaded()){sync();resumeAuto()}
+  else status(d.cut?'录音过长，请分开重读':'识别任务较多，请按 '+shortcut('confirm')+' 手动确认')
+  return
+ }
  reading=true;pending++;sync()
  const reg=api('seal',{...t,read:sample(),commands:prefs().commands})
  seal=reg
- reg.then(({attempt})=>post('voice',{epoch:s.epoch,pauseId,attempt,pcm:base64(d.pcm),duration:elapsed})).then(answer=>{
+ reg.then(({attempt})=>post('voice',{epoch:s.epoch,pauseId,attempt,pcm:base64(d.pcm),duration:elapsed,rehearse:again})).then(answer=>{
   if(epoch!==pcmEpoch)return
   if(stamp===now())reading=false
   if((s.voiceMode||'')!==control){listen();return}
-  return emit({...answer,control},stamp)
+  return emit({...answer,control,manual,began},stamp)
  }).catch(err=>{
   if(epoch===pcmEpoch&&stamp===now()){
    reading=false
    if(err.code==='PAUSED'){onPause(err.message);return}
    if(err.code==='NOMODEL')mute()
-   status(err.code==='STALE'?'可以继续':err.message)
    listen()
+   if(loaded()&&err.code==='STALE'){sync();resumeAuto()}
+   else{cancelAuto();status(err.code==='STALE'?'可以继续':err.message)}
   }
  }).finally(()=>{pending--;if(seal===reg)seal=null})
 }
+// One completed turn owns the deadline. Speech can interrupt it while we
+// resolve a possible command. Explicit user actions revoke it permanently.
+function holdAuto(){
+ if(!advance)return
+ advance.held=true
+ clearTimeout(advance.timer)
+ probe?.done('cancelled')
+ $('#timer')?.replaceChildren()
+}
 export function cancelAuto(){
- counter++;clearTimeout(autoTimer);autoTimer=null
- if($('#timer'))$('#timer').replaceChildren()
+ intervention++
+ rehearsal=''
+ holdAuto()
+ advance=null
+}
+function canAdvance(a){
+ return advance===a&&!a.held&&a.key===now()&&loaded()&&playable()&&!document.hidden&&!busy()&&!preparing
+}
+function checkpoint(){
+ if(!live()||!prefs().commands)return Promise.resolve('idle')
+ return new Promise(resolve=>{
+  const seq=++probeId
+  const done=result=>{
+   if(probe?.seq!==seq)return
+   clearTimeout(timer);probe=null;resolve(result)
+  }
+  const timer=setTimeout(()=>done('timeout'),180)
+  probe={seq,done}
+  capture?.port.postMessage({type:'checkpoint',seq})
+ })
+}
+async function advanceWhenQuiet(a){
+ if(!canAdvance(a))return
+ const state=await checkpoint()
+ if(!canAdvance(a)||state==='cancelled')return
+ if(state==='idle'){
+  emit({action:'auto',valid:()=>canAdvance(a)},a.key)
+  return
+ }
+ // A click shorter than the onset threshold never produces an ASR result.
+ // Probe again until it clears, but never navigate on a dead microphone.
+ if((state==='timeout'&&++a.timeouts>=3)||++a.probes>40){
+  cancelAuto();status('已记录 · 按 '+shortcut('next')+' 继续');return
+ }
+ a.timer=setTimeout(()=>advanceWhenQuiet(a),40)
+}
+function schedule(a,ms){
+ advance=a
+ a.probes=0;a.timeouts=0
+ const line=$('#timer')
+ if(line){
+  const bar=document.createElement('i');line.replaceChildren(bar)
+  bar.animate([{transform:'scaleX('+Math.min(1,ms/a.total)+')'},{transform:'scaleX(0)'}],{duration:ms,fill:'forwards'})
+ }
+ a.timer=setTimeout(()=>advanceWhenQuiet(a),ms)
+}
+export function resumeAuto(){
+ if(!advance?.held||advance.key!==now()||!loaded()||!playable()||busy()||preparing)return
+ const {key,due,total}=advance
+ schedule({key,due,total},Math.max(60,due-performance.now()))
+}
+export function heardAgain(manual){
+ if(intervention!==manual||!rehearse())return
+ if(awaitingReread()){rehearsal='';listen();sync();auto()}
+ else resumeAuto()
 }
 export function auto(){
  cancelAuto()
- const sec=prefs().auto
- if(!sec||!loaded()||!playable()||player||speaking||reading)return
- const seq=counter,key=now()
- if($('#timer')){
-   $('#timer').innerHTML='<i></i>'
-   $('#timer i').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],sec*1000)
- }
- autoTimer=setTimeout(async()=>{
-  if(live()&&prefs().commands){
-   const safe=await new Promise(done=>{
-    check={seq,done};capture?.port.postMessage({type:'checkpoint',seq})
-    setTimeout(()=>done(false),200)
-   })
-   if(!safe){if(seq===counter&&!speaking&&!reading)status('按 '+shortcut('next')+' 继续');return}
-  }
-  if(seq===counter&&key===now()&&playable()&&!busy())emit({action:'auto'},key)
- },sec*1000)
+ const total=delaySeconds()*1000
+ if(!total||!loaded()||!playable()||busy()||preparing)return
+ schedule({key:now(),due:performance.now()+total,total},total)
 }
 function clip(e,lang){
- const key=[s.epoch,e.id,lang,e.word,e.meaning].join('/')
+ const compact=lang==='en'&&task()?.method==='read'&&prefs().readMic
+ const key=[s.epoch,e.id,lang,e.word,e.meaning,compact].join('/')
  if(!clips.has(key)){
   if(clips.size>=8)clips.delete(clips.keys().next().value)
-  const p=post('sound',{entry:e.id,lang,epoch:s.epoch}).catch(err=>{clips.delete(key);throw err})
+  const p=post('sound',{entry:e.id,lang,epoch:s.epoch,compact}).catch(err=>{clips.delete(key);throw err})
   clips.set(key,p)
  }
  return clips.get(key)
@@ -310,12 +372,19 @@ async function audio(e,lang){
 export async function playSample(e,lang='en'){
  await audio(e,lang)
 }
-export async function replay(lang='en'){
+export async function replay(lang='en',requested=false){
  if(!word()||s.paused)return
  if(task().method==='listen')return pure()
  const id=now()
  try{
-   if(await audio(word(),lang)&&id===now()){sync();if(s.mask)emit({action:'unmask'},id)}
+   const playing=audio(word(),lang),guard=intervention
+   if(await playing&&id===now()){
+    if(requested&&guard===intervention&&rehearse()&&delaySeconds()&&playable()){
+      rehearsal=id
+      listen()
+    }
+    sync();if(s.mask)emit({action:'unmask'},id)
+   }
  }catch(e){if(id===now()){if(s.mask)emit({action:'unmask'},id);if(task()?.method==='recall'&&s.v.g.direction==='audio')emit({action:'fallback'},id);const noModel=s.voice==='error'
    const message=noModel?'本地模型未就绪，发音暂不可用':e.message
    status(message+(task()?.method==='read'?' · 可按 '+shortcut('confirm')+' 继续':''))
@@ -356,13 +425,28 @@ export function prepare(){
  }else{listen();if(loaded())auto()}
  prefetch()
 }
-export async function feedback(){
- const k=now();sync()
- if(task().method==='read'&&s.stage===3&&prefs().play)await replay()
- if(k===now()){listen();auto()}
+export async function feedback(manual=intervention){
+ const k=now()
+ sync()
+ if(manual!==intervention){if(!player&&!preparing)listen();return}
+ if(afterRead()&&s.stage===3&&prefs().play&&delaySeconds()!==.18){
+  const playing=replay(),guard=intervention
+  await playing
+  if(guard!==intervention)return
+ }
+ if(k===now()&&playable()&&!busy()&&!preparing){listen();auto()}
+}
+export function showPrevious(text,confidence){
+ const holder=$('.feedback')
+ if(!holder||!playable()||!prefs().confidence||!Number.isInteger(confidence))return
+ const label=document.createElement('div')
+ label.className='last-read'
+ label.textContent='上个词 '+text+' · 识别置信度 '+confidence+'/100'
+ holder.append(label)
+ setTimeout(()=>label.remove(),2250)
 }
 export function unpause(){
  s.paused=false;s.voiceMode=''
  if(task()?.method==='listen')pure()
- else{listen();sync()}
+ else{listen();sync();if(loaded())auto()}
 }

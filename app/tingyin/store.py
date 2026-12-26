@@ -24,7 +24,7 @@ def unpack(value):
     return json.loads(value)
 
 PLAN=dict(daily=30,cap=50,size=10,goal=3,review='recall',enable=True,target='',direction='en')
-PREFS=dict(theme='light',commands=True,readMic=True,auto=0,rate=1,volume=0.9,play=True,listenFirst=False,
+PREFS=dict(theme='light',commands=True,readMic=True,auto=0,readDelay=0,rate=1,volume=0.9,play=True,listenFirst=False,
            motion=True,focus=False,confidence=False,listenZh=True,listenTimes=2,listenGap=2,background=False,
            hotkeys={},micDevice='',outDevice='',presets=[],filters=[],first=True,active=1)
 FIELDS=('word','ipa','pos','meaning','example','translation','category')
@@ -129,7 +129,18 @@ class Store:
     def setmeta(self,key,value):
         self.db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)',(key,pack(value)))
     def prefs(self):
-        return dict(PREFS,**self.meta('prefs',{}))
+        saved=self.meta('prefs',{})
+        p=dict(PREFS,**saved)
+        if 'readDelay' not in saved:
+            # 1.0 shared a single delay between reading and recall. Only
+            # upgrade the old stock hands-free combination. Keep named
+            # presets, manual progression and explicit alternate timings.
+            fields=('commands','readMic','auto','play','listenFirst')
+            stock=tuple(p[k] for k in fields)==(True,True,1.5,True,False)
+            named=any(isinstance(item,dict) and all(item.get(k)==p[k] for k in fields)
+                      for item in p['presets'])
+            p['readDelay']=.18 if stock and not named else p['auto']
+        return p
     def create_book(self,name,words=(),batch='',plan=None):
         book=self.put('books',name=name,plan=pack(plan or PLAN),created=self.day,color=self.val('SELECT COUNT(*) FROM books')%5)
         self.insert_entries(book,words,batch)

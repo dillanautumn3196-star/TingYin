@@ -31,7 +31,8 @@ class Decoder:
         self.en=self.model_new(b'assets/en')
         if not self.en: raise RuntimeError('Offline model failed to load')
         self.words=json.loads((ROOT/'assets/words.json').read_text('utf8'))
-        self.grammar=json.loads((ROOT/'assets/grammar-en.json').read_text('utf8'))+['show','remember','not sure','forgot']
+        self.read_grammar=json.loads((ROOT/'assets/grammar-en.json').read_text('utf8'))
+        self.grammar=self.read_grammar+['show','remember','not sure','forgot']
 
     def decode(self,pcm,grammar):
         rec=self.recognizer_new_grm(self.en,16000,json.dumps(grammar).encode()) if grammar else self.lib.vosk_recognizer_new(self.en,16000)
@@ -47,12 +48,14 @@ class Decoder:
         finally:self.recognizer_free(rec)
 
     def assess(self,pcm,word,read):
-        grammar=list(self.grammar)
+        # Self-assessment controls, especially "sure" in "not sure", can
+        # displace short words during reading. They belong to recall only.
+        grammar=list(self.read_grammar if read else self.grammar)
         if read and word not in grammar:grammar.append(word)
         heard,c,duration=self.decode(pcm,grammar)
         verified=False
         if heard=='mastered' and c>=.91 and duration>=.389:
             alt,score,_=self.decode(pcm,None)
             verified=alt=='mastered' and score>=.50
-        # Preserve the event layout. No pronunciation gate or target-conditioned second pass.
+        # No pronunciation gate or target-conditioned second pass.
         return [heard,c,'',0,None,verified,False]

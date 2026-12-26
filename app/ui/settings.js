@@ -6,7 +6,8 @@ import {playSample} from './media.js'
 let restoreArgs=null,old=null,diag=null,cfg='study',lastKey=0
 const voiceText=()=>({ready:'本地模型已就绪',loading:'模型加载中',error:'模型不可用',off:'语音已停用'})[s.voice]||'准备中'
 const section=(title,body)=>'<h2 class="pref-title">'+title+'</h2><section class="card settings-list">'+body+'</section>'
-const autoName=p=>!p.commands&&!p.readMic?'手动操控':p.readMic&&!p.commands?'开麦跟读，按键前进':p.commands&&!p.readMic?'仅语音口令':p.auto?'全语音跟读':'自由混合'
+const autoName=p=>!p.commands&&!p.readMic?'手动操控':p.readMic&&!p.commands?'开麦跟读':p.commands&&!p.readMic?'仅语音口令':p.readDelay?'全语音跟读':'自由混合'
+const pace=p=>!p.readMic||!p.readDelay?'手动前进':p.readDelay===.18?'跟读后快速前进':'跟读后 '+p.readDelay+' 秒前进'
 export function settings(){
  const p=prefs()
  const tabs=[['study','学习与外观'],['sound','语音与音频'],['data','数据与备份']]
@@ -14,7 +15,7 @@ export function settings(){
  if(cfg==='study'){
   view=section('学习偏好',
    (s.book?opt('plan','学习计划',s.h.book.name+' · 每天新学 '+s.h.book.plan.daily+' 词，复习上限 '+s.h.book.plan.cap+' 词','calendar'):'')+
-   opt('controls','操控与节奏',autoName(p)+' · '+(p.auto?'完成后 '+p.auto+' 秒推进':'手动前进'),'tune')+
+   opt('controls','操控与节奏',autoName(p)+' · '+pace(p),'tune')+
    opt('keys','快捷键与语音口令','更改常用按键，查看可用口令','keyboard'))+
    section('外观',row('主题','切换时沿用当前进度',choose('appearance',{light:'浅色',dark:'深色',auto:'跟随系统'},p.theme))+
    row('专注显示','学习时自动收起次要工具栏',toggle('focusOpt',p.focus))+

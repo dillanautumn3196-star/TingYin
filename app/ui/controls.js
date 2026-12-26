@@ -30,24 +30,40 @@ export function shortcutEditor(){
  }
 }
 const combos=[
- ['自由混合','开麦识别跟读与口令，由你翻词',true,true,0],
- ['开麦跟读，按键前进','只识别跟读，按 → 或 F 前进',true,false,0],
- ['全语音跟读','识别后自动前进，随时可用按键',true,true,1.5],
- ['安静学习','关闭麦克风与自动发音，手动推进',false,false,0]
+ ['自由混合','开麦识别跟读与口令，由你翻词',true,true,0,0,true,false],
+ ['开麦跟读，按键前进','只识别跟读，按 → 或 F 前进',true,false,0,0,true,false],
+ ['全语音跟读','读完快速切词，随时可用按键',true,true,.18,1.5,true,false],
+ ['安静学习','关闭麦克风与自动发音，手动推进',false,false,0,0,false,false]
 ]
-function allPresets(){return [...combos,...prefs().presets.map(p=>[p.name,'个人预设',p.readMic,p.commands,p.auto,p.play,p.listenFirst])]}
+function allPresets(){return [...combos,...prefs().presets.map(p=>[p.name,'个人预设',p.readMic,p.commands,p.readDelay??p.auto,p.auto,p.play,p.listenFirst])]}
+function timing(id,value,fast=false){
+ const items=fast?[0,.18,.6,1.5,3]:[0,.6,1.5,3]
+ return `<select id="${id}">${items.map(n=>`<option value="${n}"${value===n?' selected':''}>${!n?'手动':n===.18?'快速 · 0.18 秒':n+' 秒'}</option>`).join('')}</select>`
+}
+function selectedPreset(){
+ const presets=allPresets()
+ $$('.preset').forEach((el,i)=>{
+  const [,,m,c,readDelay,auto,play,listenFirst]=presets[i]
+  const selected=checked('readMic')===m&&checked('commands')===c&&+get('auto')===readDelay&&+get('reviewAuto')===auto&&checked('autoPlay')===play&&checked('listenFirst')===listenFirst
+  el.classList.toggle('selected',selected)
+  el.setAttribute('aria-pressed',String(selected))
+ })
+}
 export function inputDialog(){
  const p=prefs()
- dialog('操控与节奏',`<div class="preset-grid">${allPresets().map(([t,desc,m,c,a],i)=>
- `<button data-a="combo" data-v="${i}" class="preset ${p.commands===c&&p.readMic===m&&p.auto===a?'selected':''}"><b>${esc(t)}</b><small>${esc(desc)}</small></button>`).join('')}</div>`+
+ dialog('操控与节奏',`<div class="preset-grid">${allPresets().map(([t,desc],i)=>
+ `<button data-a="combo" data-v="${i}" class="preset"><b>${esc(t)}</b><small>${esc(desc)}</small></button>`).join('')}</div>`+
  row('识别跟读','已匹配就记录，不需要等待评分',toggle('readMic',p.readMic))+
  row('识别语音口令','Next、Repeat、Save 等',toggle('commands',p.commands))+
  row('自动播放发音','认识和联想时播放示范音',toggle('autoPlay',p.play))+
  row('先听后看','播放结束再显示单词',toggle('listenFirst',p.listenFirst))+
- row('完成后前进','按键和鼠标一直可用',choose('auto',{0:'手动','0.6':'0.6 秒','1.5':'1.5 秒',3:'3 秒'},p.auto))+
+ row('跟读后前进','快速时，独立跟读完成后直接切词，按需重听',timing('auto',p.readDelay,true))+
+ row('自评后前进','只影响回忆练习',timing('reviewAuto',p.auto))+
  field('另存为预设（选填）',input('presetName','','placeholder="给这套习惯起个名字" maxlength="24"'))+
  note('保存设置不会自动打开麦克风。进入学习后，点击右上角开麦。'),
  btn('keys','快捷键','keyboard','quiet')+footer('saveInput','保存'),'wide')
+ selectedPreset()
+ for(const el of $$('#modal .option input, #modal .option select'))el.onchange=selectedPreset
 }
 function modeMenu(){
  const g=s.v.g,e=word()
@@ -93,14 +109,14 @@ export async function controlAction(a,val,ctx){
  switch(a){
  case 'controls':return inputDialog()
  case 'combo':{
-  const [title,_,m,c,auto,play,listenFirst]=allPresets()[val]
-  $('#readMic').checked=m;$('#commands').checked=c;$('#auto').value=auto;$('#autoPlay').checked=play??(+val!==3)
+  const [,,m,c,readDelay,auto,play,listenFirst]=allPresets()[val]
+  $('#readMic').checked=m;$('#commands').checked=c;$('#auto').value=readDelay;$('#reviewAuto').value=auto;$('#autoPlay').checked=play??(+val!==3)
   $('#listenFirst').checked=listenFirst??false
-  $$('.preset').forEach((el,i)=>el.classList.toggle('selected',i===+val));return
+  selectedPreset();return
  }
  case 'saveInput':{
   const name=get('presetName')
-  const patch={readMic:checked('readMic'),commands:checked('commands'),auto:+get('auto'),play:checked('autoPlay'),listenFirst:checked('listenFirst')}
+  const patch={readMic:checked('readMic'),commands:checked('commands'),readDelay:+get('auto'),auto:+get('reviewAuto'),play:checked('autoPlay'),listenFirst:checked('listenFirst')}
   if(name)patch.presets=[{...patch,name},...prefs().presets.filter(x=>x.name!==name)].slice(0,8)
   await preferences(patch)
   if(!patch.readMic&&!patch.commands)media.mute()

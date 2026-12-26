@@ -112,7 +112,11 @@ nav,.bottom-nav{display:flex;flex-direction:column;gap:8px}
 .word-label .link{min-height:24px;padding:0 4px;font-size:13px;flex-shrink:0}
 .example button:not(.quiet){display:block;white-space:normal;color:var(--muted);padding:5px;overflow-wrap:anywhere}
 .hint{background:var(--soft2)}
-.feedback{height:clamp(76px,12vh,112px);text-align:center;color:var(--muted);font-size:14px}
+.feedback{position:relative;height:clamp(76px,12vh,112px);text-align:center;color:var(--muted);font-size:14px}
+.last-read{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);max-width:min(88vw,420px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:22px;color:var(--accent);pointer-events:none}
+html:not(.still) .last-read{animation:show-last-read 2.2s both}
+@keyframes show-last-read{0%,82%{opacity:1}100%{opacity:0}}
+@media(max-height:630px){.last-read{bottom:calc(100% - 15px);font-size:12px;line-height:16px}.feedback:has(.last-read) #meter{visibility:hidden}}
 #meter{display:block;margin:0 auto 3px;width:260px;height:36px;max-width:60vw}
 #timer{height:2px;width:100px;margin:6px auto;border-radius:99px;overflow:hidden}
 #timer i{display:block;height:100%;background:var(--accent);transform-origin:left}

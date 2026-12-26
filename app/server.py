@@ -70,7 +70,7 @@ class Web(ThreadingHTTPServer):
             self.voice.reload()
             return dict(voice=self.state)
         if api=='sound':
-            return audio_for(self.lib,data['epoch'],int(data['entry']),data['lang'])
+            return audio_for(self.lib,data['epoch'],int(data['entry']),data['lang'],data.get('compact') is True)
         if api=='voice':
             self.require_awake(data)
             need(self.lib.epoch==data['epoch'],'窗口已过期。','EPOCH')
@@ -78,7 +78,11 @@ class Web(ThreadingHTTPServer):
             word,read,cmds=self.lib.audio_target(attempt)
             pcm=base64.b64decode(data['pcm'],validate=True)
             need(800<=len(pcm)<=220000 and len(pcm)%2==0,'请重新跟读。')
-            decoded=self.voice.run(pcm,word,read,cmds,details=True)
+            # Rehearsing a credited word still needs the word in the grammar.
+            # This kind of recognition can never create a second credit.
+            again=not read and data.get('rehearse') is True and not (cmds and word.strip().lower()=='next')
+            decoded=self.voice.run(pcm,word,read or again,cmds,details=True)
+            if again and decoded['action']=='match':decoded={'action':'reheard'}
             with self.lease.lock:
                 need(client==self.lease.client and self.lib.epoch==data['epoch'],'窗口已切换。','STALE')
                 self.require_awake(data)

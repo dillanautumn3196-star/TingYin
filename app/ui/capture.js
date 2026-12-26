@@ -11,7 +11,8 @@ class Capture extends AudioWorkletProcessor {
     this.resetUtterance();
     this.port.onmessage = ({data}) => {
       if(data?.type==='checkpoint'){this.port.postMessage({type:'checkpoint',generation:this.generation,active:this.active||this.attack>0,seq:data.seq});return}
-      this.generation = data;
+      this.generation = data?.type==='arm' ? data.generation : data;
+      this.phrase = !!data?.phrase;
       this.resetUtterance();
       this.idleFrames = 0;
     };
@@ -41,8 +42,10 @@ class Capture extends AudioWorkletProcessor {
     }
     const rms = Math.sqrt(square/frame.length);
     if(!(this.tick++%4))this.port.postMessage({generation:this.generation,type:'meter',peak});
-    this.estimateFloor(rms);
-    const gate = this.active ? Math.max(.00027, this.noise*1.8) : Math.max(.00045, this.noise*2.8);
+    // A quiet consonant is easily lost if the preceding vowel is treated as
+    // room noise. Only track new background levels during sustained input.
+    if (!this.active || this.voiced > .96*sampleRate) this.estimateFloor(rms);
+    const gate = this.active ? Math.max(.00010, this.noise*1.8) : Math.max(.00045, this.noise*2.8);
     const above = rms > gate;
     if (!this.active) {
       this.history.push(frame);
@@ -65,13 +68,19 @@ class Capture extends AudioWorkletProcessor {
       this.announced = true;
       this.port.postMessage({generation:this.generation,type:'onset'});
     }
-    if (this.quiet < .30*sampleRate && this.frames.length*frame.length < 5*sampleRate) return true;
+    // Preserve pauses inside phrases and give faint or tentative starts time
+    // to finish. Short, clear words and commands can close much sooner.
+    const quietSeconds = this.phrase ? .36 :
+      this.peak < .022 || this.voiced < .16*sampleRate ? .304 :
+      this.voiced < .28*sampleRate ? .216 : .136;
+    const ended = this.quiet >= quietSeconds*sampleRate;
+    if (!ended && this.frames.length*frame.length < 5*sampleRate) return true;
     if (this.announced) {
       const pcm = new Int16Array(this.frames.reduce((n,f)=>n+f.length,0));
       const gain = Math.min(64, Math.max(1, .28/Math.max(.0001,this.peak)));
       let i = 0;
       for (const f of this.frames) for (const v of f) pcm[i++] = Math.max(-1,Math.min(1,v*gain))*32767;
-      this.port.postMessage({generation:this.generation,cut:this.quiet<.3*sampleRate,pcm:pcm.buffer},[pcm.buffer]);
+      this.port.postMessage({generation:this.generation,cut:!ended,pcm:pcm.buffer},[pcm.buffer]);
       this.generation = null;
     }
     this.resetUtterance(); return true;
