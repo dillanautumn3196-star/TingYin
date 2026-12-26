@@ -1,0 +1,438 @@
+{
+  "basic": [
+    {
+      "word": "borrow",
+      "ipa": "/ˈbɑːroʊ/",
+      "pos": "v.",
+      "meaning": "借入",
+      "example": "May I borrow your pen?",
+      "translation": "我能借用你的笔吗？"
+    },
+    {
+      "word": "lend",
+      "ipa": "/lend/",
+      "pos": "v.",
+      "meaning": "借出",
+      "example": "I can lend you my bike.",
+      "translation": "我可以把自行车借给你。"
+    },
+    {
+      "word": "return",
+      "ipa": "/rɪˈtɜːrn/",
+      "pos": "v.",
+      "meaning": "归还",
+      "example": "Please return the book by Friday.",
+      "translation": "请在周五之前还书。"
+    },
+    {
+      "word": "library",
+      "ipa": "/ˈlaɪbreri/",
+      "pos": "n.",
+      "meaning": "图书馆",
+      "example": "The library opens at nine.",
+      "translation": "图书馆九点开门。"
+    },
+    {
+      "word": "lesson",
+      "ipa": "/ˈlesən/",
+      "pos": "n.",
+      "meaning": "一节课",
+      "example": "Our first lesson starts at eight.",
+      "translation": "我们第一节课八点开始。"
+    },
+    {
+      "word": "question",
+      "ipa": "/ˈkwestʃən/",
+      "pos": "n.",
+      "meaning": "问题",
+      "example": "May I ask a question?",
+      "translation": "我可以问个问题吗？"
+    },
+    {
+      "word": "answer",
+      "ipa": "/ˈænsər/",
+      "pos": "n.",
+      "meaning": "答案",
+      "example": "I found the answer on page ten.",
+      "translation": "我在第十页找到了答案。"
+    },
+    {
+      "word": "explain",
+      "ipa": "/ɪkˈspleɪn/",
+      "pos": "v.",
+      "meaning": "解释",
+      "example": "Can you explain this rule to me?",
+      "translation": "你能给我解释这条规则吗？"
+    },
+    {
+      "word": "example",
+      "ipa": "/ɪɡˈzæmpəl/",
+      "pos": "n.",
+      "meaning": "例子",
+      "example": "Let me give you an example.",
+      "translation": "我来给你举个例子。"
+    },
+    {
+      "word": "practice",
+      "ipa": "/ˈpræktɪs/",
+      "pos": "v.",
+      "meaning": "练习",
+      "example": "I practice English on the bus.",
+      "translation": "我在公交车上练英语。"
+    },
+    {
+      "word": "improve",
+      "ipa": "/ɪmˈpruːv/",
+      "pos": "v.",
+      "meaning": "改善，提高",
+      "example": "Reading aloud can improve your fluency.",
+      "translation": "朗读可以提高表达的流利度。"
+    },
+    {
+      "word": "listen",
+      "ipa": "/ˈlɪsən/",
+      "pos": "v.",
+      "meaning": "听",
+      "example": "Listen to the whole sentence first.",
+      "translation": "先听完整个句子。"
+    },
+    {
+      "word": "speak",
+      "ipa": "/spiːk/",
+      "pos": "v.",
+      "meaning": "说话",
+      "example": "Could you speak a little slower?",
+      "translation": "你能说慢一点吗？"
+    },
+    {
+      "word": "write",
+      "ipa": "/raɪt/",
+      "pos": "v.",
+      "meaning": "写",
+      "example": "Write your name at the top.",
+      "translation": "把名字写在最上面。"
+    },
+    {
+      "word": "choose",
+      "ipa": "/tʃuːz/",
+      "pos": "v.",
+      "meaning": "选择",
+      "example": "Choose a seat near the window.",
+      "translation": "选一个靠窗的位置。"
+    },
+    {
+      "word": "compare",
+      "ipa": "/kəmˈper/",
+      "pos": "v.",
+      "meaning": "比较",
+      "example": "Compare the two pictures.",
+      "translation": "比较一下这两张图。"
+    },
+    {
+      "word": "decide",
+      "ipa": "/dɪˈsaɪd/",
+      "pos": "v.",
+      "meaning": "决定",
+      "example": "We can decide after lunch.",
+      "translation": "我们可以午饭后再决定。"
+    },
+    {
+      "word": "prepare",
+      "ipa": "/prɪˈper/",
+      "pos": "v.",
+      "meaning": "准备",
+      "example": "I need to prepare for the test.",
+      "translation": "我需要准备考试。"
+    },
+    {
+      "word": "finish",
+      "ipa": "/ˈfɪnɪʃ/",
+      "pos": "v.",
+      "meaning": "完成",
+      "example": "Can you finish the report today?",
+      "translation": "你今天能写完报告吗？"
+    },
+    {
+      "word": "check",
+      "ipa": "/tʃek/",
+      "pos": "v.",
+      "meaning": "检查",
+      "example": "Check the total one more time.",
+      "translation": "再检查一遍总数。"
+    },
+    {
+      "word": "mistake",
+      "ipa": "/mɪˈsteɪk/",
+      "pos": "n.",
+      "meaning": "错误",
+      "example": "I made a mistake in the last line.",
+      "translation": "我在最后一行犯了个错误。"
+    },
+    {
+      "word": "useful",
+      "ipa": "/ˈjuːsfəl/",
+      "pos": "adj.",
+      "meaning": "有用的",
+      "example": "This map is useful for new students.",
+      "translation": "这张地图对新生很有用。"
+    },
+    {
+      "word": "simple",
+      "ipa": "/ˈsɪmpəl/",
+      "pos": "adj.",
+      "meaning": "简单的",
+      "example": "The instructions are simple.",
+      "translation": "这些说明很简单。"
+    },
+    {
+      "word": "difficult",
+      "ipa": "/ˈdɪfɪkəlt/",
+      "pos": "adj.",
+      "meaning": "困难的",
+      "example": "The last question was difficult.",
+      "translation": "最后一道题很难。"
+    },
+    {
+      "word": "enough",
+      "ipa": "/ɪˈnʌf/",
+      "pos": "adj.",
+      "meaning": "足够的",
+      "example": "We have enough time for one more game.",
+      "translation": "我们还有足够的时间再玩一局。"
+    },
+    {
+      "word": "together",
+      "ipa": "/təˈɡeðər/",
+      "pos": "adv.",
+      "meaning": "一起",
+      "example": "Let's solve this problem together.",
+      "translation": "我们一起解决这个问题吧。"
+    },
+    {
+      "word": "progress",
+      "ipa": "/ˈprɑːɡres/",
+      "pos": "n.",
+      "meaning": "进步",
+      "example": "You have made real progress this month.",
+      "translation": "你这个月确实进步了。"
+    }
+  ],
+  "daily": [
+    {
+      "word": "breakfast",
+      "ipa": "/ˈbrekfəst/",
+      "pos": "n.",
+      "meaning": "早餐",
+      "example": "What do you usually have for breakfast?",
+      "translation": "你早餐一般吃什么？"
+    },
+    {
+      "word": "sandwich",
+      "ipa": "/ˈsænwɪtʃ/",
+      "pos": "n.",
+      "meaning": "三明治",
+      "example": "I packed a sandwich for lunch.",
+      "translation": "我带了一个三明治当午饭。"
+    },
+    {
+      "word": "water",
+      "ipa": "/ˈwɔːtər/",
+      "pos": "n.",
+      "meaning": "水",
+      "example": "Could I have a glass of water?",
+      "translation": "可以给我一杯水吗？"
+    },
+    {
+      "word": "bottle",
+      "ipa": "/ˈbɑːtəl/",
+      "pos": "n.",
+      "meaning": "瓶子",
+      "example": "I left my water bottle at home.",
+      "translation": "我把水瓶忘在家了。"
+    },
+    {
+      "word": "menu",
+      "ipa": "/ˈmenjuː/",
+      "pos": "n.",
+      "meaning": "菜单",
+      "example": "Could we see the menu, please?",
+      "translation": "请给我们看一下菜单好吗？"
+    },
+    {
+      "word": "table",
+      "ipa": "/ˈteɪbəl/",
+      "pos": "n.",
+      "meaning": "桌子",
+      "example": "We need a table for two.",
+      "translation": "我们需要一张两人桌。"
+    },
+    {
+      "word": "receipt",
+      "ipa": "/rɪˈsiːt/",
+      "pos": "n.",
+      "meaning": "收据，小票",
+      "example": "Please keep the receipt.",
+      "translation": "请保留小票。"
+    },
+    {
+      "word": "change",
+      "ipa": "/tʃeɪndʒ/",
+      "pos": "n.",
+      "meaning": "找零",
+      "example": "Here is your change.",
+      "translation": "这是找您的零钱。"
+    },
+    {
+      "word": "wallet",
+      "ipa": "/ˈwɑːlɪt/",
+      "pos": "n.",
+      "meaning": "钱包",
+      "example": "My wallet is in my bag.",
+      "translation": "我的钱包在包里。"
+    },
+    {
+      "word": "ticket",
+      "ipa": "/ˈtɪkɪt/",
+      "pos": "n.",
+      "meaning": "票",
+      "example": "I bought a train ticket online.",
+      "translation": "我在网上买了一张火车票。"
+    },
+    {
+      "word": "station",
+      "ipa": "/ˈsteɪʃən/",
+      "pos": "n.",
+      "meaning": "车站",
+      "example": "Let's meet outside the station.",
+      "translation": "我们在车站外面碰面吧。"
+    },
+    {
+      "word": "subway",
+      "ipa": "/ˈsʌbweɪ/",
+      "pos": "n.",
+      "meaning": "地铁",
+      "example": "The subway is faster than the bus.",
+      "translation": "坐地铁比坐公交车快。"
+    },
+    {
+      "word": "corner",
+      "ipa": "/ˈkɔːrnər/",
+      "pos": "n.",
+      "meaning": "拐角",
+      "example": "Turn left at the next corner.",
+      "translation": "在下一个拐角左转。"
+    },
+    {
+      "word": "across",
+      "ipa": "/əˈkrɔːs/",
+      "pos": "prep.",
+      "meaning": "在……对面",
+      "example": "The bank is across the street.",
+      "translation": "银行就在街对面。"
+    },
+    {
+      "word": "nearby",
+      "ipa": "/ˌnɪrˈbaɪ/",
+      "pos": "adv.",
+      "meaning": "在附近",
+      "example": "Is there a pharmacy nearby?",
+      "translation": "这附近有药店吗？"
+    },
+    {
+      "word": "arrive",
+      "ipa": "/əˈraɪv/",
+      "pos": "v.",
+      "meaning": "到达",
+      "example": "What time will you arrive?",
+      "translation": "你几点到？"
+    },
+    {
+      "word": "wait",
+      "ipa": "/weɪt/",
+      "pos": "v.",
+      "meaning": "等待",
+      "example": "Please wait for me downstairs.",
+      "translation": "请在楼下等我。"
+    },
+    {
+      "word": "minute",
+      "ipa": "/ˈmɪnɪt/",
+      "pos": "n.",
+      "meaning": "分钟",
+      "example": "I'll be there in a minute.",
+      "translation": "我马上就到。"
+    },
+    {
+      "word": "early",
+      "ipa": "/ˈɜːrli/",
+      "pos": "adv.",
+      "meaning": "提前，早",
+      "example": "I got home early today.",
+      "translation": "我今天很早就到家了。"
+    },
+    {
+      "word": "tonight",
+      "ipa": "/təˈnaɪt/",
+      "pos": "adv.",
+      "meaning": "今晚",
+      "example": "Are you free tonight?",
+      "translation": "你今晚有空吗？"
+    },
+    {
+      "word": "weather",
+      "ipa": "/ˈweðər/",
+      "pos": "n.",
+      "meaning": "天气",
+      "example": "How is the weather today?",
+      "translation": "今天天气怎么样？"
+    },
+    {
+      "word": "umbrella",
+      "ipa": "/ʌmˈbrelə/",
+      "pos": "n.",
+      "meaning": "雨伞",
+      "example": "Take an umbrella with you.",
+      "translation": "带把伞吧。"
+    },
+    {
+      "word": "jacket",
+      "ipa": "/ˈdʒækɪt/",
+      "pos": "n.",
+      "meaning": "夹克，外套",
+      "example": "You can hang your jacket here.",
+      "translation": "你可以把外套挂在这儿。"
+    },
+    {
+      "word": "neighbor",
+      "ipa": "/ˈneɪbər/",
+      "pos": "n.",
+      "meaning": "邻居",
+      "example": "My neighbor has a friendly dog.",
+      "translation": "我邻居养了一只很亲人的狗。"
+    },
+    {
+      "word": "message",
+      "ipa": "/ˈmesɪdʒ/",
+      "pos": "n.",
+      "meaning": "消息，留言",
+      "example": "Send me a message when you get home.",
+      "translation": "到家后给我发条消息。"
+    },
+    {
+      "word": "charger",
+      "ipa": "/ˈtʃɑːrdʒər/",
+      "pos": "n.",
+      "meaning": "充电器",
+      "example": "Can I use your phone charger?",
+      "translation": "我能用一下你的手机充电器吗？"
+    },
+    {
+      "word": "weekend",
+      "ipa": "/ˈwiːkend/",
+      "pos": "n.",
+      "meaning": "周末",
+      "example": "What are your plans for the weekend?",
+      "translation": "你周末有什么安排？"
+    }
+  ]
+}

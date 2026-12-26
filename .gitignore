@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.db
+*.db-*
+*.tybak
+*.sqlite*
+*.log
+.env*
+app/assets/audio/
+app/assets/en/
+app/runtime/
+app/python/
+*.zip
+*.exe

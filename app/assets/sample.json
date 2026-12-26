@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "name": "供应链 30 词 · 导入练习",
+  "words": [
+    {
+      "word": "cargo",
+      "ipa": "/ˈkɑːrɡoʊ/",
+      "meaning": "货物",
+      "pos": "n.",
+      "example": "The ship carries heavy cargo.",
+      "translation": "这艘船装载重货。"
+    },
+    {
+      "word": "warehouse",
+      "ipa": "/ˈwerhaʊs/",
+      "meaning": "仓库",
+      "pos": "n.",
+      "example": "Our warehouse opens at eight.",
+      "translation": "我们的仓库八点开门。"
+    },
+    {
+      "word": "stock",
+      "ipa": "/stɑːk/",
+      "meaning": "库存",
+      "pos": "n.",
+      "example": "We have enough stock for May.",
+      "translation": "库存够我们用到五月底。"
+    },
+    {
+      "word": "inventory",
+      "ipa": "/ˈɪnvəntɔːri/",
+      "meaning": "存货",
+      "pos": "n.",
+      "example": "The team counts inventory on Friday.",
+      "translation": "小组周五盘点存货。"
+    },
+    {
+      "word": "supply",
+      "ipa": "/səˈplaɪ/",
+      "meaning": "供应",
+      "pos": "n.",
+      "example": "The supply of paper is limited.",
+      "translation": "纸张供应有限。"
+    },
+    {
+      "word": "demand",
+      "ipa": "/dɪˈmænd/",
+      "meaning": "需求",
+      "pos": "n.",
+      "example": "Winter brings more demand for coats.",
+      "translation": "冬天外套的需求增加。"
+    },
+    {
+      "word": "supplier",
+      "ipa": "/səˈplaɪər/",
+      "meaning": "供应商",
+      "pos": "n.",
+      "example": "Our supplier sends a sample today.",
+      "translation": "供应商今天寄出样品。"
+    },
+    {
+      "word": "customer",
+      "ipa": "/ˈkʌstəmər/",
+      "meaning": "客户",
+      "pos": "n.",
+      "example": "The customer wants a smaller box.",
+      "translation": "客户想要小一点的箱子。"
+    },
+    {
+      "word": "factory",
+      "ipa": "/ˈfæktəri/",
+      "meaning": "工厂",
+      "pos": "n.",
+      "example": "The factory makes glass bottles.",
+      "translation": "这家工厂生产玻璃瓶。"
+    },
+    {
+      "word": "product",
+      "ipa": "/ˈprɑːdʌkt/",
+      "meaning": "产品",
+      "pos": "n.",
+      "example": "This product needs a label.",
+      "translation": "这个产品需要标签。"
+    },
+    {
+      "word": "sample",
+      "ipa": "/ˈsæmpəl/",
+      "meaning": "样品",
+      "pos": "n.",
+      "example": "Please send a sample first.",
+      "translation": "请先寄一份样品。"
+    },
+    {
+      "word": "price",
+      "ipa": "/praɪs/",
+      "meaning": "价格",
+      "pos": "n.",
+      "example": "The price includes delivery.",
+      "translation": "价格包含配送费。"
+    },
+    {
+      "word": "cost",
+      "ipa": "/kɔːst/",
+      "meaning": "成本",
+      "pos": "n.",
+      "example": "We track the cost of fuel.",
+      "translation": "我们跟踪燃油成本。"
+    },
+    {
+      "word": "budget",
+      "ipa": "/ˈbʌdʒɪt/",
+      "meaning": "预算",
+      "pos": "n.",
+      "example": "The budget covers two trucks.",
+      "translation": "预算够买两辆卡车。"
+    },
+    {
+      "word": "invoice",
+      "ipa": "/ˈɪnvɔɪs/",
+      "meaning": "发票",
+      "pos": "n.",
+      "example": "Check the date on the invoice.",
+      "translation": "核对发票日期。"
+    },
+    {
+      "word": "payment",
+      "ipa": "/ˈpeɪmənt/",
+      "meaning": "付款",
+      "pos": "n.",
+      "example": "We received your payment.",
+      "translation": "我们已收到您的付款。"
+    },
+    {
+      "word": "package",
+      "ipa": "/ˈpækɪdʒ/",
+      "meaning": "包裹",
+      "pos": "n.",
+      "example": "The package weighs two kilos.",
+      "translation": "包裹重两公斤。"
+    },
+    {
+      "word": "label",
+      "ipa": "/ˈleɪbəl/",
+      "meaning": "标签",
+      "pos": "n.",
+      "example": "Put the label on top.",
+      "translation": "把标签贴在上面。"
+    },
+    {
+      "word": "box",
+      "ipa": "/bɑːks/",
+      "meaning": "箱子",
+      "pos": "n.",
+      "example": "This box holds ten cups.",
+      "translation": "这个箱子能装十个杯子。"
+    },
+    {
+      "word": "container",
+      "ipa": "/kənˈteɪnər/",
+      "meaning": "集装箱",
+      "pos": "n.",
+      "example": "The container is ready to load.",
+      "translation": "集装箱已准备好装货。"
+    },
+    {
+      "word": "truck",
+      "ipa": "/trʌk/",
+      "meaning": "卡车",
+      "pos": "n.",
+      "example": "The truck leaves at noon.",
+      "translation": "卡车中午出发。"
+    },
+    {
+      "word": "driver",
+      "ipa": "/ˈdraɪvər/",
+      "meaning": "司机",
+      "pos": "n.",
+      "example": "The driver checks the address.",
+      "translation": "司机核对地址。"
+    },
+    {
+      "word": "port",
+      "ipa": "/pɔːrt/",
+      "meaning": "港口",
+      "pos": "n.",
+      "example": "The ship is still in port.",
+      "translation": "船还在港内。"
+    },
+    {
+      "word": "freight",
+      "ipa": "/freɪt/",
+      "meaning": "货运",
+      "pos": "n.",
+      "example": "We use air freight for urgent orders.",
+      "translation": "紧急订单采用空运。"
+    },
+    {
+      "word": "shipment",
+      "ipa": "/ˈʃɪpmənt/",
+      "meaning": "一批货物",
+      "pos": "n.",
+      "example": "The shipment arrived on time.",
+      "translation": "这批货按时到达。"
+    },
+    {
+      "word": "delivery",
+      "ipa": "/dɪˈlɪvəri/",
+      "meaning": "配送",
+      "pos": "n.",
+      "example": "We offer free delivery.",
+      "translation": "我们提供免费配送。"
+    },
+    {
+      "word": "address",
+      "ipa": "/ˈædres/",
+      "meaning": "地址",
+      "pos": "n.",
+      "example": "Please check the address.",
+      "translation": "请核对地址。"
+    },
+    {
+      "word": "delay",
+      "ipa": "/dɪˈleɪ/",
+      "meaning": "延误",
+      "pos": "n.",
+      "example": "Fog caused a short delay.",
+      "translation": "大雾导致了短暂延误。"
+    },
+    {
+      "word": "quality",
+      "ipa": "/ˈkwɑːləti/",
+      "meaning": "质量",
+      "pos": "n.",
+      "example": "We check quality before packing.",
+      "translation": "我们在包装前检查质量。"
+    },
+    {
+      "word": "damage",
+      "ipa": "/ˈdæmɪdʒ/",
+      "meaning": "损坏",
+      "pos": "n.",
+      "example": "Check the goods for damage.",
+      "translation": "检查货物是否有损坏。"
+    }
+  ]
+}
