@@ -4,7 +4,7 @@ import webbrowser, traceback, subprocess, ctypes
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse
-from tingyin import ROOT,ASSETS,VERSION
+from tingyin import ROOT,ASSETS,VERSION,PROFILE
 from tingyin.speech import Recognition
 from tingyin.desktop import launch,monitor,selfcheck,power_events
 from tingyin.audio import audio_for
@@ -13,7 +13,7 @@ from tingyin.app import Library, Notice
 from tingyin.store import need,pack,unpack
 os.chdir(ROOT)
 TOKEN=secrets.token_urlsafe(32)
-BUILD='TingYin-Windows-1'
+BUILD='TingYin-Windows-1-2-preview'
 class Lease:
     def __init__(self):
         self.lock=threading.RLock()
@@ -169,8 +169,8 @@ def checked_host(addr,folder):
 def main():
     if '--check' in sys.argv:return selfcheck(checked_host)
     test=len(sys.argv)==4 and sys.argv[1]=='--test'
-    folder=Path(sys.argv[2]).resolve() if test else Path(os.environ['LOCALAPPDATA'])/'TingYin'/'data'
-    port=int(sys.argv[3]) if test else 18767
+    folder=Path(sys.argv[2]).resolve() if test else Path(os.environ['LOCALAPPDATA'])/PROFILE/'data'
+    port=int(sys.argv[3]) if test else 18768
     try:host=Web(('127.0.0.1',port),Handler)
     except OSError:
         if test:raise

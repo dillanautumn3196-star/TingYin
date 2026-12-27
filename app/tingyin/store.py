@@ -4,7 +4,6 @@ import sqlite3
 import time
 from uuid import uuid4
 from pathlib import Path
-from . import ASSETS
 
 class Notice(ValueError):
     def __init__(self,message,code='NOTICE'):
@@ -26,7 +25,7 @@ def unpack(value):
 PLAN=dict(daily=30,cap=50,size=10,goal=3,review='recall',enable=True,target='',direction='en')
 PREFS=dict(theme='light',commands=True,readMic=True,auto=0,readDelay=0,rate=1,volume=0.9,play=True,listenFirst=False,
            motion=True,focus=False,confidence=False,listenZh=True,listenTimes=2,listenGap=2,background=False,
-           hotkeys={},micDevice='',outDevice='',presets=[],filters=[],first=True,active=1)
+           hotkeys={},micDevice='',outDevice='',presets=[],filters=[],first=True,active=None)
 FIELDS=('word','ipa','pos','meaning','example','translation','category')
 PROGRESS=('read','recall','guard','last','learned','due','reviewed')
 DDL="""
@@ -93,8 +92,6 @@ class Store:
                 self.setmeta('app','TingYin-1')
                 self.setmeta('prefs',PREFS)
                 self.setmeta('epoch',uid())
-                sample=unpack((ASSETS/'sample.json').read_text('utf-8-sig'))
-                self.create_book('供应链英语',sample['words'])
         validate_database(self.db)
         self.db.execute('PRAGMA journal_mode=WAL')
         (self.folder/'initialized').touch(exist_ok=True)

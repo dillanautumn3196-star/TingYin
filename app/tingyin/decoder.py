@@ -30,7 +30,6 @@ class Decoder:
         self.lib.vosk_recognizer_new.argtypes=[ptr,ct.c_float]
         self.en=self.model_new(b'assets/en')
         if not self.en: raise RuntimeError('Offline model failed to load')
-        self.words=json.loads((ROOT/'assets/words.json').read_text('utf8'))
         self.read_grammar=json.loads((ROOT/'assets/grammar-en.json').read_text('utf8'))
         self.grammar=self.read_grammar+['show','remember','not sure','forgot']
 

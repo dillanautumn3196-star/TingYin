@@ -37,7 +37,15 @@ function taskCard(k){
 }
 export function home(){
  const h=s.h,b=h.book
- if(!b)return shell(empty('还没有学习中的词书','添加一本自己的词书，或恢复已归档的词书。',btn('nav','我的词书','books','primary','books')))
+ if(!b)return shell(`<section class="hero welcome">
+  <canvas aria-hidden="true" id="seascape" width="1536" height="600"></canvas>
+  <div class="hero-content"><span class="welcome-kicker">${icon('books',18)} 我的词书</span>
+   <h2>${h.books.length?'选择下一本词书':'从自己的资料开始'}</h2>
+   <p>${h.books.length?'可以导入新词书，也可以恢复已归档的词书。':'用提示词请 AI 整理单词和短语，回来粘贴就能预览。'}</p>
+   <div class="row hero-actions">${btn('addBook',h.books.length?'导入词书':'导入第一本词书','upload','primary')}
+    ${h.books.length?btn('nav','查看已归档','','ghost','books'):''}</div>
+  </div></section>
+  <div class="welcome-foot">${icon('shield',17)}<span>听音只在本机检查和保存词书。使用哪款 AI、提供哪些资料，都由你决定。</span></div>`)
  const resume=h.resume.find(x=>['new','review'].includes(x.kind)&&h[x.kind].open)
  const covered=h.books.find(x=>x.id===b.id).covered
  const next=resume?resume.kind:h.new.open?'new':h.review.open?'review':''

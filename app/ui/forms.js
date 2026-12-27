@@ -40,8 +40,9 @@ export const tagItems=text=>[...new Set(text.split(/[，,、\n]/).map(t=>t.trim(
 export function ask(title,message,action,value,label='确认',danger=false){
  dialog(title,'<p>'+esc(message)+'</p>',footer(action,label,'primary'+(danger?' danger':''),value))
 }
-export function dlWords(rows,name){
- function q(str){return (String(str??'').match(/^[=+@-]/)?"'":'')+String(str??'').replace(/[\t\r\n]/g,' ')}
- const raw=[fields.join('\t'),...rows.map(e=>fields.map(k=>q(e[k])).join('\t'))].join('\r\n')
- download(new Blob(['\ufeff'+raw],{type:'text/tab-separated-values;charset=utf-8'}),name+'.tsv')
+export function dlWords(rows,name,filename=name){
+ ensure(rows.length,'没有可导出的词条。')
+ const words=rows.map(e=>Object.fromEntries([...fields,'inferred'].filter(k=>e[k]).map(k=>[k,e[k]])))
+ const raw=JSON.stringify({version:1,name,words},null,2)
+ download(new Blob([raw],{type:'application/json;charset=utf-8'}),filename+'.json')
 }

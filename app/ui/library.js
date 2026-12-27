@@ -53,13 +53,13 @@ export function books(){
  }
  const archived=s.h.books.filter(b=>b.archived)
  return shell(`<section class="books-grid">${idList().map(item).join('')}
- <button class="add-shelf" data-a="addBook">${icon('plus',26)}<b>添加词书</b><small>Word、粘贴或手动建书</small></button></section>
- ${archived.length?'<div class="section-head"><h2>已归档</h2></div><section class="books-grid">'+archived.map(item).join('')+'</section>':''}`,btn('addBook','添加词书','plus','primary'))
+ <button class="add-shelf" data-a="addBook">${icon('upload',26)}<b>导入词书</b><small>粘贴整理结果或打开听音词书</small></button></section>
+ ${archived.length?'<div class="section-head"><h2>已归档</h2></div><section class="books-grid">'+archived.map(item).join('')+'</section>':''}`)
 }
 function menu(b){
  const option=(a,t,tip,ic)=>opt(a,t,tip,ic,b.id)
- dialog(b.name,(b.archived?'':option('append','追加单词','从文件或剪贴板导入','upload')+option('bookPlan','学习计划','每日任务和跟读次数','tune')+option('rename','修改名称','','edit'))+
- option('export','导出 TSV','仅包含词书内容，不含进度','download')+option('batches','导入批次','查看近期批次或移出导入的词条','clock')+
+ dialog(b.name,(b.archived?'':option('append','追加单词','导入下一批听音词条','upload')+option('bookPlan','学习计划','每日任务和跟读次数','tune')+option('rename','修改名称','','edit'))+
+ option('export','导出听音词书','标准 JSON 文件，不含学习进度','download')+option('batches','导入批次','查看近期批次或移出导入的词条','clock')+
  option('archive',b.archived?'恢复词书':'归档词书',b.archived?'恢复到词书列表':'暂停安排任务，保留记录','folder')+
  option('resetBook','重置学习进度','保留词条、标签和收藏','repeat')+option('deleteBook','删除词书','删除前会再确认并备份','close'))
 }
@@ -78,7 +78,7 @@ function list(){
  return `<div class="between table-head"><button class="quiet" data-a="allPage">${icon('check',16)}本页全选</button>
  <span>${chosen.size?'已选 '+chosen.size+' 词':'共 '+results.length+' 词'}</span>
  ${chosen.size?btn('allFilter','全选筛选结果','','link')+btn('clearChosen','取消','','quiet')+btn('batch','批量操作','layers','secondary'):btn('practiceFilter','练习筛选结果','play','link')}</div>
- ${results.length?results.slice(page*pageSize,(page+1)*pageSize).map(line).join(''):empty(entries.length?'没有符合条件的单词':'这本词书还没有单词',entries.length?'试试其他筛选条件。':'可以自己填写，或导入一张单词表。',entries.length?btn('clearFilter','清除筛选','','secondary'):btn('append','导入单词','upload','primary',s.book))}
+ ${results.length?results.slice(page*pageSize,(page+1)*pageSize).map(line).join(''):empty(entries.length?'没有符合条件的单词':'这本词书还没有单词',entries.length?'试试其他筛选条件。':'可以单独添加词条，或追加一批听音词条。',entries.length?btn('clearFilter','清除筛选','','secondary'):btn('append','导入单词','upload','primary',s.book))}
  ${pages(page,results.length,pageSize,'pageWords')}`
 }
 function redraw(){
@@ -192,7 +192,7 @@ export async function libraryAction(a,val,ctx){
  const b=bookBy(val),eid=+val
  switch(a){
  case 'switch':
-   return dialog('切换词书',idList().map(b=>opt('selectBook',b.name,b.covered+' / '+b.total+' 词已学',b.id===s.book?'check':'book',b.id)).join(''),btn('addBook','添加词书','plus','secondary'))
+   return dialog('切换词书',idList().map(b=>opt('selectBook',b.name,b.covered+' / '+b.total+' 词已学',b.id===s.book?'check':'book',b.id)).join(''),btn('addBook','导入词书','upload','secondary'))
  case 'selectBook':case 'activate':case 'openVocab':case 'bookPlan':
    await preferences({active:eid})
    await ctx.nav(a==='openVocab'?'vocab':a==='selectBook'?s.view:'home',eid)

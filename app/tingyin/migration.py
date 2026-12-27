@@ -1,8 +1,8 @@
 """Compatibility bridge for exported TingYin 7 / 8 records. Never reads browser storage."""
 from datetime import date
 import hashlib
-from .store import need,pack,uid,PLAN
-from .audio import WORDS
+from .store import need,pack,unpack,uid,PLAN
+from . import ASSETS
 from .books import clean,name_ok,problem
 from .rules import shift
 
@@ -12,10 +12,23 @@ def day_string(v):
     return v
 
 def manifest(data):
-    need(isinstance(data,dict) and data.get('version') in (7,8) and isinstance(data.get('items'),dict) and isinstance(data.get('settings'),dict),'请选择 Windows 旧版完整进度 JSON 备份，词书文件请通过添加词书导入。')
-    lex={**data.get('lex',{}),**WORDS}
-    stock=list(WORDS)
-    groups=[dict(id='4',name='基础英语 · 示例',words=stock[:3]),dict(id='A',name='日常英语 · 示例',words=stock[3:6]),dict(id='S',name='供应链英语',words=stock[6:])]+data.get('custom',[])
+    need(isinstance(data,dict) and data.get('version') in (7,8) and isinstance(data.get('items'),dict) and isinstance(data.get('settings'),dict),'请选择 Windows 旧版完整进度 JSON 备份。普通词书请在「我的词书」中导入。')
+    # Old progress files reference some words by ID without spelling out the
+    # definition. Recover only words tied to a record, log or open session.
+    legacy=unpack((ASSETS/'legacy-v8.json').read_text('utf8'))
+    lex={**data.get('lex',{}),**legacy}
+    stock=list(legacy)
+    links=set(data['items'])
+    for row in data.get('log',{}).values():links.update(row)
+    for bid,q in data.get('sessions',{}).items():links.update(bid+':'+w for w in q.get('queue',[]))
+    groups=[]
+    for bid,title,words in [('4','基础英语',stock[:3]),('A','日常英语',stock[3:6]),('S','供应链英语',stock[6:])]:
+        linked=[w for w in words if bid+':'+w in links]
+        if linked:groups.append(dict(id=bid,name=title,words=linked))
+    custom=data.get('custom',[])
+    need(len(custom)<=30 and all(b.get('id') not in ('4','A','S') for b in custom),'旧版自建词书数量或书号异常。')
+    groups.extend(custom)
+    need(groups,'旧版备份中没有自建词书或可恢复的学习记录。')
     need(len(groups)<=33,'旧版自建词书数量异常。')
     ids=set()
     keys=set()
@@ -114,7 +127,10 @@ class Migration:
             if practice and practice['mode']=='practice':
                 seq=[ref[bid+':'+w][1] for w in practice['queue'][practice['i']:] if w not in practice.get('passes',[])]
                 if seq:self.start(book,'free',ids=seq)
-        active=ids[groups[data.get('b',2)]['id']]
+        old_order=['4','A','S']+[b['id'] for b in data.get('custom',[])]
+        index=data.get('b',2)
+        chosen=old_order[index] if type(index) is int and 0<=index<len(old_order) else None
+        active=ids.get(chosen,ids[groups[0]['id']])
         self.preferences(dict(active=active))
         out=dict(book=active,books=ids,source=source)
         self.setmeta('old:'+ticket,out)

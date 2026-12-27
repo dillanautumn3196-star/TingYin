@@ -1,20 +1,17 @@
 """Recorded samples first, then local Windows voices only."""
-import io, threading, subprocess, wave
+import io, threading, subprocess, wave, hashlib
 from functools import lru_cache
 from . import ROOT, ASSETS
 from .store import unpack,need,Notice
-WORDS=unpack((ASSETS/'words.json').read_text('utf8'))
-LESSONS=unpack((ASSETS/'lessons.json').read_text('utf8'))
-EXTRA={e['word']:e for rows in LESSONS.values() for e in rows}
+CLIPS=unpack((ASSETS/'clips.json').read_text('utf8'))
 SPEAK=threading.BoundedSemaphore(2)
 
 @lru_cache(maxsize=48)
 def pronounce(lang,text,word):
     need(lang in ('zh','en'),'不支持的语言。')
-    key=word.lower()
-    meaning=WORDS[key][1] if key in WORDS else EXTRA.get(key,{}).get('meaning')
-    if meaning and (lang=='en' or text==meaning):
-        path=ASSETS/'audio'/(key+('-zh' if lang=='zh' else '')+'.wav')
+    key=hashlib.sha256((lang+'\0'+(text.lower() if lang=='en' else text)).encode()).hexdigest()
+    if key in CLIPS:
+        path=ASSETS/'audio'/CLIPS[key]
         if path.is_file():return path.read_bytes()
     with SPEAK:
         try:

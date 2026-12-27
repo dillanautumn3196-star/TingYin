@@ -271,15 +271,46 @@ input.toggle:checked:before{transform:translateX(19px)}
 .screenWord details{margin-top:17px;color:var(--muted)}
 summary{cursor:pointer;color:var(--muted);padding:8px 0;font-size:14px}
 .screenBtns button{flex:1}
-.mapping{border:1px solid var(--line);border-radius:10px;padding:4px 13px;margin-bottom:13px}
-.mapping[open]{padding-bottom:14px}
+.welcome .hero-content{padding-block:48px}
+.welcome-kicker,.welcome-foot,.source-privacy,.import-step{display:flex;align-items:center;gap:8px}
+.welcome-kicker{color:var(--accent);font-size:14px;font-weight:600}
+.welcome .hero-content h2{white-space:normal;max-width:75%;margin:11px 0 8px}
+.welcome .hero-content p{max-width:min(430px,62%);line-height:1.8;color:var(--ink)}
+.welcome-foot{margin:22px 5px;color:var(--muted);font-size:14px}
+.welcome .hero-actions .primary{gap:10px}
+dialog.import-start{width:min(604px,94vw)}
+.prompt-box{background:var(--soft2);padding:14px 18px 9px;border-radius:15px}
+.import-step{font-size:16px;font-weight:600;gap:10px}
+.import-step i{background:var(--accent);color:var(--on);font:600 13px/24px 'Segoe UI',sans-serif;text-align:center;width:24px;border-radius:50%}
+.prompt-box p{line-height:1.8;margin:9px 0 0;font-size:14px}
+.prompt-box .secondary{height:38px;padding:0 13px;color:var(--accent);font-size:14px}
+.prompt-box summary{font-size:13px;color:var(--accent)}
+.prompt-box textarea{background:var(--paper);font-size:14px}
+.input-title{margin:18px 0 9px}
+.input-title .link{padding-right:0}
+#inputText{display:block;min-height:115px;max-height:34vh;font-size:14px;line-height:1.75;background:var(--paper);padding:13px 15px}
+#inputText::placeholder{color:var(--faint)}
+.source-privacy{font-size:13px;margin-top:13px}
+.import-start .dfoot .primary{flex-direction:row-reverse;gap:12px}
+.import-modal .dfoot,.import-tabs{flex-wrap:wrap;gap:7px}
+.import-modal .dfoot>:first-child{margin-right:auto}
+.import-modal .tabs button{padding-inline:11px}
+.import-modal .target-hint{margin:auto 0;font-size:14px}
+.translation-hint{color:var(--muted);font-size:14px;margin:2px 0 9px}
+.translation-hint .link{min-height:26px}
+.import .previous{display:block;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.import .ai-flag{color:var(--gold);display:block;font-size:12px;padding-left:7px}
+.import td:nth-child(4) .link{min-height:30px}
+.import-modal .dbody{padding-bottom:18px}
+@media(max-width:700px){.prompt-box .between,.input-title{flex-wrap:wrap}.welcome .hero-content p{max-width:80%}.import-modal .dfoot{padding:12px}.import-modal .dfoot .primary{padding-inline:13px}.import-modal .dbody{padding-inline:16px}}
+@media(max-height:670px){.import-start .dfoot{padding-block:10px}.prompt-box p{margin:5px 0 0}.input-title{margin:9px 0 6px}#inputText{height:110px;min-height:96px}.import-start .dbody{padding-bottom:14px}}
 .scroll{overflow:auto}
 table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
 th{font-size:13px;color:var(--muted);font-weight:500}
 th,td{padding:10px 7px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .import input.cell{min-height:32px;height:35px;padding:5px;width:100%;min-width:88px;background:none;border-color:transparent}
 .import input.cell:hover{border-color:var(--line)}
-.import td{padding:6px 4px}
+.import td{padding:4px}
 .import td:first-child{width:36px;text-align:center;color:var(--muted)}
 .import td:nth-child(4){width:200px;font-size:13px}
 .import td:last-child{width:40px}

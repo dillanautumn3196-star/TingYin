@@ -6,8 +6,9 @@ using System.Reflection;
 [assembly:AssemblyTitle("听音")]
 [assembly:AssemblyProduct("听音")]
 [assembly:AssemblyDescription("Windows 离线英语词汇学习")]
-[assembly:AssemblyVersion("1.1.0.0")]
-[assembly:AssemblyFileVersion("1.1.0.0")]
+[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyFileVersion("1.2.0.0")]
+[assembly:AssemblyInformationalVersion("1.2.0-preview")]
 class TingYin {
     [STAThread]
     static int Main(string[] args) {

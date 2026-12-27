@@ -3,6 +3,7 @@ import os, ctypes, subprocess, threading, shutil, time, webbrowser, tempfile
 from ctypes import wintypes as wt
 from pathlib import Path
 from .store import pack,need,Notice
+from . import PROFILE,WINDOW_TITLE
 
 def browser():
     for supplier in (r'Google\Chrome\Application\chrome.exe',r'Microsoft\Edge\Application\msedge.exe'):
@@ -24,7 +25,7 @@ def foreground():
         if user.IsWindowVisible(w):
             title=ctypes.create_unicode_buffer(512)
             user.GetWindowTextW(w,title,512)
-            if title.value=='听音':wins.append(w)
+            if title.value==WINDOW_TITLE:wins.append(w)
         return True
     user.EnumWindows(visit,0)
     if not wins:return False
@@ -90,7 +91,7 @@ def power_events(host):
         u.DispatchMessageW(ctypes.byref(msg))
 
 def selfcheck(start_server):
-    parent=Path(os.environ['LOCALAPPDATA'])/'TingYin'
+    parent=Path(os.environ['LOCALAPPDATA'])/PROFILE
     parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=parent,ignore_cleanup_errors=True) as td:
         with start_server(('127.0.0.1',0),Path(td)/'db') as host:
@@ -99,14 +100,19 @@ def selfcheck(start_server):
             monitor_thread.start()
             try:
                 h=host.lib.handle('home')
-                a=host.lib.handle('start',book=1,kind='demo',ids=[1])
+                need(not h['books'] and h['book'] is None,'初始书架应为空。')
                 need(browser(),'需要 Chrome 或 Edge。')
                 cmd=args(Path(td)/'verify')+['--headless=new','--disable-gpu','--mute-audio','--dump-dom','--virtual-time-budget=4000',host.url]
                 p=subprocess.run(cmd,creationflags=subprocess.CREATE_NO_WINDOW,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
                 for _ in range(150):
                     if host.state!='loading':break
                     time.sleep(.05)
-                result=dict(book=h['book']['name'],seen=h['total'],web=b'data-a="start"' in p.stdout,
+                test=host.lib.handle('parse',text=pack(dict(version=1,name='启动自检',words=[dict(word='test',meaning='测试')])))
+                sample_args=dict(name=test['name'],rows=test['rows'])
+                ticket=host.lib.handle('preview',**sample_args)['ticket']
+                added=host.lib.handle('commit',ticket=ticket,**sample_args)
+                a=host.lib.handle('start',book=added['book'],kind='demo',ids=[host.lib.handle('home')['demo']])
+                result=dict(book=None,seen=len(h['books']),web=b'data-a="addBook"' in p.stdout,
                             model=host.state,writable=a['g']['current']==0,events=monitor_thread.is_alive())
                 (parent/'check.json').write_text(pack(result),encoding='utf8')
             finally:

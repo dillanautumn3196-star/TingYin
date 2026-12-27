@@ -1,127 +1,86 @@
-"""Word tables, plain text and the standard word list share preview and commit."""
-import base64, hashlib, io, json, re, unicodedata, zipfile
+"""One versioned wordbook. Files and pasted AI replies share a decoder."""
+import base64, binascii, hashlib, json, re, unicodedata
 from pathlib import Path
-from xml.etree import ElementTree as ET
-from . import ASSETS
-from .audio import WORDS,LESSONS,EXTRA
 from .store import FIELDS,Notice,need,pack,unpack,uid
 from .rules import shift
 
-ALIASES={
- 'word':'英文,英语,词汇,英文单词,单词,单词或短语,英文单词或短语,词,english,term',
- 'ipa':'音标,发音,phonetic', 'pos':'词性,part of speech',
- 'meaning':'中文,中文释义,意思,释义,中文意思,单词释义,解释,词义,中文含义,chinese,definition,cn',
- 'example':'例句,英文例句,sentence','translation':'例句翻译,例句中文,中文翻译,译文,翻译',
- 'category':'标签,分类,章节,领域,类别,tag,chapter'
-}
-MAPPING={v:k for k,a in ALIASES.items() for v in a.split(',')+[k]}
 LIMITS=(180,240,64,900,1400,1400,120)
 LABELS=('英文','音标','词性','释义','例句','例句翻译','分类')
 MAX_ROWS=10000
+MAX_BYTES=20*1024*1024
+FIELD_SET=frozenset(FIELDS)
 def clean(s):
     return ' '.join(unicodedata.normalize('NFC',str(s or '')).split())
 def name_ok(s):
+    need(isinstance(s,str),'请填写词书名称。')
     s=clean(s)
-    need(1<=len(s)<=64,'词书名称需为 1—64 个字。')
+    need(1<=len(s)<=64 and '\x00' not in s,'词书名称需为 1—64 个字。')
     return s
 def only_fields(row):
     return {k:clean(row.get(k)) for k in FIELDS}
-def local_word(word):
-    if word in EXTRA:return dict(EXTRA[word],category='')
-    if word not in WORDS:return {}
-    ipa,meaning,_,example,translation,pos=WORDS[word]
-    return dict(word=word,ipa=ipa,pos=pos,meaning=meaning,example=example,translation=translation,category='')
-def source(name,rows):
-    rows=[r for r in rows if any(clean(v) for v in r)]
-    need(len(rows)<=MAX_ROWS+1,'一次最多导入 10,000 行，请将资料分批导入。')
-    if not rows:return None
-    n=max(map(len,rows))
-    need(n<=60,'表格超过 60 列，请保留需要的列。')
-    guess=[MAPPING.get(clean(v).lower().rstrip('*'),'') for v in rows[0]]
-    header='word' in guess and ('meaning' in guess or n==1 or len([v for v in guess if v])>1)
-    if header:
-        titles=rows.pop(0)
-        mapping=guess
-    else:
-        titles=[]
-        mapping=list(FIELDS) if n==7 else ['word','meaning']
-    need(len(rows)<=MAX_ROWS,'最多支持 10,000 行。')
-    return dict(name=name,rows=rows,header=header,heads=(titles+['']*n)[:n],mapping=(mapping+['']*n)[:n])
+def unique_keys(pairs):
+    obj={}
+    for k,v in pairs:
+        need(k not in obj,'同一个位置出现了重复字段，请让 AI 每个字段只写一次，避免覆盖内容。')
+        obj[k]=v
+    return obj
+def check_record(row,index,internal=False):
+    prefix='第 '+str(index+1)+' 条'
+    need(isinstance(row,dict),prefix+'不是有效词条，请按提示词重新整理。')
+    allowed=FIELD_SET|({'inferred','accept'} if internal else {'inferred'})
+    extra=set(row)-allowed
+    if extra:raise Notice(prefix+'有未识别的字段「'+str(sorted(extra)[0])[:45]+'」。请使用听音提示词重新整理，以免丢失内容。')
+    for k in FIELD_SET:
+        if k in row:
+            need(isinstance(row[k],str),prefix+'的 '+k+' 应为文字，缺失时请留空或省略。')
+    for k in ('inferred','accept'):
+        if k in row:need(type(row[k]) is bool,prefix+'的 '+k+' 只能是 true 或 false。')
+    return row
 
-def paragraphs(rows):
-    out=[]
-    for r in rows:
-        if not r.strip():continue
-        if '\t' in r:out.append(r.split('\t'))
-        else:
-            m=re.match(r'^(.+?)[ \u3000]+(?:[-—:：]+ *)?([\u3400-\u9fff].*)$',r.strip())
-            out.append(list(m.groups()) if m else [r.strip()])
-    return out
-
-def docx_sources(raw):
+def parse(name='',data='',text='',**extra):
+    need(not extra,'仅支持听音标准词书，请复制提示词整理后再导入。')
+    need(isinstance(name,str) and isinstance(data,str) and isinstance(text,str),'请粘贴完整的词书，或选择 .json 文件。')
+    need(not name or Path(name).suffix.lower()=='.json','只接收听音词书（.json）。其他资料请用上方提示词整理后粘贴。')
+    need(not (data and text),'每次只导入一本词书。')
     try:
-        with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            need(not any(n.endswith('vbaProject.bin') for n in z.namelist()),'请使用不含宏的普通 .docx 文档。')
-            part=z.getinfo('word/document.xml')
-            need(0<part.file_size<=32*1024*1024 and not part.flag_bits&1,'表格过大或已加密，请拆分后重试。')
-            xml=z.read(part)
-            need(b'<!DOCTYPE' not in xml.upper() and b'<!ENTITY' not in xml.upper(),'请使用普通 Word 表格。')
-            doc=ET.fromstring(xml)
-    except (zipfile.BadZipFile,KeyError,ET.ParseError,RuntimeError,ValueError) as ex:
-        if isinstance(ex,Notice):raise
-        raise Notice('无法读取 Word 文档。请将未加密的普通表格另存为 .docx。')
-    def para(el):
-        return ''.join(x.text or '' if x.tag.endswith('}t') else '\t' if x.tag.endswith('}tab') else ' ' if x.tag.endswith('}br') else '' for x in el.iter())
-    out=[]
-    for i,t in enumerate(doc.findall('./{*}body/{*}tbl'),1):
-        need(not t.findall('.//{*}gridSpan') and not t.findall('.//{*}vMerge') and not t.findall('.//{*}tbl'),
-             '检测到合并单元格或嵌套表格。请取消合并，或使用复制粘贴。')
-        rows=[[' '.join(para(p) for p in cell.findall('./{*}p')) for cell in tr.findall('./{*}tc')] for tr in t.findall('./{*}tr')]
-        out.append(source('表格 '+str(i),rows))
-    out.append(source('正文段落',paragraphs([para(p) for p in doc.findall('./{*}body/{*}p')])))
-    return out
+        raw=base64.b64decode(data,validate=True) if data else text.encode('utf8')
+        need(0<len(raw)<=MAX_BYTES,'请导入 20 MB 以内的非空词书。')
+        txt=raw.decode('utf-8-sig').strip().lstrip('\ufeff').strip()
+    except (binascii.Error,UnicodeError):raise Notice('请使用 UTF-8 编码的听音词书，或直接粘贴整理结果。')
+    if txt.startswith('```'):
+        fence=re.fullmatch(r'```(?:json)?[ \t]*\r?\n(.*?)\r?\n[ \t]*```',txt,re.I|re.S)
+        need(fence,'代码块可能没有复制完整。请只复制一个完整的词书代码块。')
+        txt=fence[1].strip()
+    need(txt.startswith('{'),'这还不是听音词书。请复制提示词，和资料一起交给 AI，再粘贴返回的完整代码。')
+    try:
+        doc=json.loads(txt,object_pairs_hook=unique_keys)
+        pack(doc).encode('utf8')
+    except Notice:raise
+    except json.JSONDecodeError as e:
+        raise Notice(f'第 {e.lineno} 行第 {e.colno} 列附近格式有误。请检查是否只复制了一本完整的词书。较长资料可分批整理。')
+    except (ValueError,RecursionError,UnicodeError):
+        raise Notice('请检查词书是否包含无效字符或过多嵌套。')
+    need(isinstance(doc,dict),'请一次粘贴一本听音词书。')
+    need(doc.get('version') not in (7,8) and 'items' not in doc,'这是旧版进度备份，请在设置的「数据与备份」里迁入。')
+    need(type(doc.get('version')) is int and doc.get('version')==1,'需要第 1 版听音词书（version 为数字 1）。请用提示词重新整理。')
+    need(not set(doc)-{'version','name','words'},'词书最外层只应有 version、name 和 words，请用提示词重新整理。')
+    rows=doc.get('words')
+    need(isinstance(rows,list) and rows,'词书的 words 列表中至少要有一个词条。')
+    need(len(rows)<=MAX_ROWS,'一次最多导入 10,000 条，请按章节分批追加。')
+    title=doc.get('name','')
+    need(isinstance(title,str),'词书名称应为文字。')
+    title=name_ok(clean(title) or Path(name).stem[:64] or '我的词书')
+    return dict(name=title,rows=[check_record(row,i) for i,row in enumerate(rows)])
 
-def parse(name='',data='',text='',built=''):
-    title=Path(name).stem[:64]
-    if built:
-        if built=='supply':
-            src=unpack((ASSETS/'sample.json').read_text('utf8'))
-            title='供应链英语'
-            rows=src['words']
-        else:
-            need(built in ('daily','basic'),'词书不存在。')
-            title='日常英语' if built=='daily' else '基础英语'
-            rows=[local_word(k) for k in (['apple','coffee','next'] if built=='daily' else ['parcel','shelf','order'])]+LESSONS[built]
-        table=[source(title,[list(FIELDS)]+[[r.get(k,'') for k in FIELDS] for r in rows])]
-    else:
-        suffix=Path(name).suffix.lower()
-        need(not suffix or suffix in ('.txt','.tsv','.json','.docx'),'请选择 .docx、.txt、.tsv 或 .json 文件。')
-        raw=base64.b64decode(data,validate=True) if data else text.encode('utf-8')
-        need(0<len(raw)<=20*1024*1024,'请导入大小在 20 MB 以内的非空文件。')
-        if suffix=='.docx':table=docx_sources(raw)
-        else:
-            try:
-                txt=raw.decode('utf-16' if raw.startswith((b'\xff\xfe',b'\xfe\xff')) else 'utf-8-sig')
-            except UnicodeError:raise Notice('文字编码无法识别。请另存为 UTF-8 或直接粘贴。')
-            if suffix=='.json' or txt.lstrip().startswith('{'):
-                try:j=unpack(txt)
-                except ValueError:raise Notice('JSON 文件格式有误。')
-                need(isinstance(j,dict),'词书 JSON 结构有误。')
-                need(j.get('version') not in (7,8) and 'items' not in j,'这是一份旧版进度备份，请到设置中选择「迁入旧版记录」。')
-                need(j.get('version')==1 and isinstance(j.get('words'),list) and all(isinstance(r,dict) for r in j['words']),'需要 version 为 1、包含 words 列表的词书。')
-                title=clean(j.get('name'))[:64] or title
-                table=[source('词书',[list(FIELDS)]+[[r.get(k,'') for k in FIELDS] for r in j['words']])]
-            else:
-                lines=[x for x in txt.splitlines() if not x.strip().startswith('```')]
-                table=[source('文本',paragraphs(lines))]
-    table=[x for x in table if x and x['rows']]
-    need(table,'没有找到数据行。请检查表格是否为空，扫描件需要先转为文字。')
-    return dict(name=title,sources=table)
-
-def problem(r):
+def problem(r,importing=False):
     if not r['word']:return '缺少英文'
     if not re.search('[a-z]',r['word'],re.I):return '请填写英文单词或短语'
-    if not r['meaning']:return '缺少释义'
+    if importing:
+        if re.match(r'^(?:[•*#·\-]\s+|[(（]?\d+\s*[)）.、:：]\s*|\d+\s+)',r['word']):return '请从英文中去掉序号'
+        if re.search(r'(?:\s|\()(?:n|v|vi|vt|adj|adv|prep|pron|conj|num|art|aux|int|phr)\.\)?$',r['word'],re.I):return '请把词性移到词性栏'
+        if re.search(r'[\u3400-\u9fff<>{}\[\]|/\\]',r['word']):return '请只保留英文单词或短语'
+    if not r['meaning']:return '缺少中文释义'
+    if importing and not re.search(r'[\u3400-\u9fff\uf900-\ufaff\U00020000-\U0002ffff]',r['meaning']):return '请填写中文释义'
     for k,n,label in zip(FIELDS,LIMITS,LABELS):
         if len(r[k])>n:return label+'最多 '+str(n)+' 个字符'
         if '\0' in r[k]:return label+'含无效字符'
@@ -131,7 +90,8 @@ def problem(r):
 class Books:
     def entries(self,book):
         b=self.book(book)
-        rows=self.all("""SELECT e.*,coalesce(f.days,0) forgot_days,coalesce(f.days,0)>=2 AND e.mastered=0 AS repeated
+        rows=self.all("""SELECT e.*,coalesce(f.days,0) forgot_days,coalesce(f.days,0)>=2 AND e.mastered=0 AS repeated,
+                      EXISTS(SELECT 1 FROM meta WHERE key='inferred:'||e.id) AS inferred
                       FROM entries e LEFT JOIN (SELECT eid,count(distinct day) AS days FROM events
                       WHERE book=? AND op='forgot' AND day BETWEEN ? AND ? AND active=1 GROUP BY eid) f ON f.eid=e.id
                       WHERE e.book=? AND e.hidden=0 ORDER BY e.id""",book,shift(self.day,-6),self.day,book)
@@ -144,46 +104,48 @@ class Books:
                     if n:active[int(k)]=f"{n}/{t['goal']}"
         for r in rows:
             r['tags']=unpack(r['tags'])
+            r['inferred']=bool(r['inferred'])
             r['repeated']=bool(r['repeated'] or ('易忘' in r['tags'] and not r['mastered']))
             r['progress']=active.get(r['id'],'')
         return dict(book=b,rows=rows)
 
-    def preview(self,book=None,name='',rows=None,autofill=False):
+    def preview(self,book=None,name='',rows=None):
         need(isinstance(rows,list) and 0<len(rows)<=MAX_ROWS,'请选择 1—10,000 个词义。')
+        need(book is None or (type(book) is int and book>0),'请选择有效的目标词书。')
         have=set()
-        spell=set()
-        cap=set()
+        spell={}
+        cap={}
         rev=0
         if book:
             b=self.book(book)
             need(not b['archived'],'请先恢复目标词书。')
             rev=b['rev']
-            for item in self.all('SELECT word,meaning FROM entries WHERE book=? AND hidden=0',book):
+            for item in self.all('SELECT word,meaning FROM entries WHERE book=? AND hidden=0 ORDER BY id',book):
                 w=item['word']
                 have.add((w,item['meaning']))
-                spell.add(w)
-                cap.add(w.casefold())
+                spell.setdefault(w,item['meaning'])
+                cap.setdefault(w.casefold(),w)
         result=[]
         for idx,row in enumerate(rows):
-            v=only_fields(row)
+            v=only_fields(check_record(row,idx,internal=True))
             w=v['word']
-            filled=False
-            if autofill and not v['meaning'] and (w in WORDS or w in EXTRA):
-                v={**local_word(w),**{k:val for k,val in v.items() if val}}
-                filled=True
-            why=problem(v)
+            inferred=row.get('inferred',False)
+            why=problem(v,importing=True)
             status='issue' if why else 'ok'
             identity=w,v['meaning']
+            previous=''
             if not why:
                 if identity in have:status,why='duplicate','同词同义，保留原记录'
-                elif not row.get('accept') and (w in spell or w.casefold() in cap):
-                    status,why='conflict','同词不同义' if w in spell else '大小写不同'
+                elif row.get('accept') is not True and (w in spell or w.casefold() in cap):
+                    status,why='conflict','释义不同' if w in spell else '大小写不同'
+                    other=w if w in spell else cap[w.casefold()]
+                    previous=(('' if other==w else other+' · ')+spell[other])
                 else:
-                    why='已从本地词库补全' if filled else '新增义项' if w in spell else '可导入'
+                    why='新增义项' if w in spell else '可导入'
                     have.add(identity)
-                    spell.add(w)
-                    cap.add(w.casefold())
-            result.append(dict(**v,status=status,reason=why,index=idx))
+                    spell.setdefault(w,v['meaning'])
+                    cap.setdefault(w.casefold(),w)
+            result.append(dict(**v,status=status,reason=why,index=idx,inferred=inferred,previous=previous))
         ticket=hashlib.sha256(pack([self.epoch,book,name,rev,result]).encode()).hexdigest()
         return dict(rows=result,ticket=ticket)
 
@@ -199,15 +161,18 @@ class Books:
             self.db.execute("UPDATE books SET rev=rev+1 WHERE id=?",(book,))
         else:
             book=self.create_book(name_ok(args.get('name')),rows,batch)
+        # Store optional provenance independently of study state, in the existing
+        # metadata table. Export can then preserve it without a database upgrade.
+        if any(r['inferred'] for r in rows):
+            ids=self.all('SELECT id FROM entries WHERE book=? AND batch=? ORDER BY id',book,batch)
+            for item,row in zip(ids,rows):
+                if row['inferred']:self.setmeta('inferred:'+str(item['id']),True)
         self.put('imports',id=batch,book=book,day=self.day,details=pack(dict(count=len(rows))))
         self.preferences(dict(active=book))
         return dict(count=len(rows),book=book,batch=batch)
 
     def book_action(self,op,book=None,name='',**args):
-        if op=='create':
-            book=self.create_book(name_ok(name))
-            self.preferences(dict(active=book))
-            return dict(book=book)
+        need(op!='create','请导入标准词书后再添加单词。')
         b=self.book(book)
         if op=='rename':self.update('books',book,name=name_ok(name))
         elif op in ('archive','restore'):
@@ -216,6 +181,7 @@ class Books:
             need(name==b['name'],'输入的词书名称与原名称不符。')
             self.db.execute("DELETE FROM meta WHERE key IN (SELECT 'carry:'||id FROM entries WHERE book=?)",(book,))
             if op=='delete':
+                self.db.execute("DELETE FROM meta WHERE key IN (SELECT 'inferred:'||id FROM entries WHERE book=?)",(book,))
                 self.db.execute("DELETE FROM books WHERE id=?",(book,))
             else:
                 self.db.execute("UPDATE entries SET learned='',due='',reviewed='',mastered=0,snooze='',read=0,recall=0,guard=0,last='' WHERE book=?",(book,))
@@ -234,11 +200,13 @@ class Books:
     def edit_entry(self,book,row,eid=None):
         need(not self.book(book)['archived'],'请先恢复词书。')
         v=only_fields(row)
-        msg=problem(v)
+        msg=problem(v,importing=True)
         need(not msg,msg)
         need(not self.val("SELECT id FROM entries WHERE book=? AND word=? AND meaning=? AND hidden=0 AND id<>?",book,v['word'],v['meaning'],eid or 0),'已有相同拼写与释义的词条。')
         if eid:
             old=self.entry(eid,book)
+            if old['meaning']!=v['meaning']:
+                self.db.execute('DELETE FROM meta WHERE key=?',('inferred:'+str(eid),))
             for g in self.related(book,eid):
                 self.cancel_audio_for_word(g,eid)
                 for x in g['slots']:
