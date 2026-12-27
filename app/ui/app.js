@@ -244,7 +244,7 @@ async function spoken({answer:r,key}){
    media.listenAgain()
    if(current().state==='done'){media.resumeAuto();return}
    const retry=task().method==='read'&&prefs().readMic?'未匹配到当前词 · 再读一遍或按 '+shortcut('confirm')+' 确认':'没听清口令 · 可以再说一次'
-   media.status(a==='unknown'?'暂不支持这个词的识别 · 可按 '+shortcut('confirm')+' 确认':retry)
+   media.status(a==='unknown'?'暂不支持这个词的识别 · 可按 '+shortcut('confirm')+' 确认':r.cut?'持续收到声音，未听清完整词组 · 可重读或按 '+shortcut('confirm')+' 确认':retry)
    return
  }
  const previous=a==='auto'&&task().method==='read'&&prefs().readDelay===.18&&current().origin==='mic'?

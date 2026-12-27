@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse
 from tingyin import ROOT,ASSETS,VERSION,PROFILE
-from tingyin.speech import Recognition
+from tingyin.speech import Recognition,normalized,COMMANDS
 from tingyin.desktop import launch,monitor,selfcheck,power_events
 from tingyin.audio import audio_for
 import base64
@@ -13,7 +13,18 @@ from tingyin.app import Library, Notice
 from tingyin.store import need,pack,unpack
 os.chdir(ROOT)
 TOKEN=secrets.token_urlsafe(32)
-BUILD='TingYin-Windows-1-2-preview'
+BUILD='TingYin-Windows-1-3'
+
+def voice_pcm(data):
+    # Mono signed 16-bit 16 kHz, bounded by the longest worklet window
+    # with room for the final render quantum.
+    limit=(30*16000+128)*2
+    payload=data.get('pcm')
+    need(isinstance(payload,str) and len(payload)<=4*((limit+2)//3),'语音数据长度异常，请重新跟读。')
+    try:pcm=base64.b64decode(payload,validate=True)
+    except ValueError:raise Notice('语音数据不完整，请重新跟读。')
+    need(800<=len(pcm)<=limit and len(pcm)%2==0,'请重新跟读。')
+    return pcm
 class Lease:
     def __init__(self):
         self.lock=threading.RLock()
@@ -71,17 +82,38 @@ class Web(ThreadingHTTPServer):
             return dict(voice=self.state)
         if api=='sound':
             return audio_for(self.lib,data['epoch'],int(data['entry']),data['lang'],data.get('compact') is True)
+        if api=='phraseEnd':
+            # Read-only pause check. No attempt, command, navigation or credit.
+            self.require_awake(data)
+            with self.lib.lock:
+                need(self.lib.epoch==data['epoch'],'窗口已过期。','EPOCH')
+                g=self.lib.group(data['gid'])
+                i=g['current']
+                if i<0 or i!=data['slot'] or g['turn']!=data['turn']:return dict(complete=False)
+                eid=g['slots'][i]['e']
+                if g['tasks'][str(eid)]['method']!='read':return dict(complete=False)
+                word=normalized(self.lib.entry(eid,g['book'])['word'])
+            if ' ' not in word:return dict(complete=False)
+            continuous=data.get('continuous') is True
+            action=self.voice.run(voice_pcm(data),word,True,not continuous and data.get('commands') is True)
+            # "next" in "next day delivery" may be only the first word.
+            control=not continuous and action in COMMANDS.values() and not any(
+                word.startswith(k+' ') and v==action for k,v in COMMANDS.items())
+            return dict(complete=action=='match' or control)
         if api=='voice':
             self.require_awake(data)
             need(self.lib.epoch==data['epoch'],'窗口已过期。','EPOCH')
             attempt=data['attempt']
             word,read,cmds=self.lib.audio_target(attempt)
-            pcm=base64.b64decode(data['pcm'],validate=True)
-            need(800<=len(pcm)<=220000 and len(pcm)%2==0,'请重新跟读。')
+            pcm=voice_pcm(data)
             # Rehearsing a credited word still needs the word in the grammar.
             # This kind of recognition can never create a second credit.
             again=not read and data.get('rehearse') is True and not (cmds and word.strip().lower()=='next')
-            decoded=self.voice.run(pcm,word,read or again,cmds,details=True)
+            # A recording at the hard limit may still contain the complete
+            # phrase. Only an exact read is eligible, never a clipped command.
+            cut=data.get('cut') is True
+            decoded=self.voice.run(pcm,word,read or again,cmds and not cut,details=True)
+            if cut and decoded['action'] not in ('match','unknown'):decoded={'action':'retry'}
             if again and decoded['action']=='match':decoded={'action':'reheard'}
             with self.lease.lock:
                 need(client==self.lease.client and self.lib.epoch==data['epoch'],'窗口已切换。','STALE')
@@ -176,7 +208,10 @@ def main():
         if test:raise
         url='http://127.0.0.1:'+str(port)
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url+'/health',timeout=2) as reply:
-            if reply.read(60)==BUILD.encode():return launch(url,folder,duplicate=True)
+            running=reply.read(60)
+            if running==BUILD.encode():return launch(url,folder,duplicate=True)
+            if running.startswith(b'TingYin-Windows-1-2'):
+                raise Notice('请先关闭正在运行的旧版听音窗口，等待几秒，再打开听音 1.3。词书和进度会自动保留。')
         raise Notice('电脑本地端口被占用，请关闭其他听音窗口后再试。')
     with host:
         host.setup_app(folder,test)

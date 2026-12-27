@@ -4,7 +4,7 @@ import {api,post,state as s,prefs,word,task,current,target} from './client.js'
 import {shortcut} from './keys.js'
 const clips=new Map()
 let output,player,analyser,playEnd,playId=0,stream,input,capture,request=0,gate=0
-let speaking=false,reading=false,frame=0,meter=0,seal=null,emit,pcmEpoch=1,pending=0
+let speaking=false,reading=false,frame=0,meter=0,seal=null,emit,pcmEpoch=1,pending=0,phraseTail=null
 let advance=null,probe=null,probeId=0,intervention=0,unlock=0,loop=0,started=0,lastDevice='',lastPlay=0
 let onPause,modal=false,preparing=false,opening=0,lostFocus=false,onset=0,rehearsal=''
 const wait=n=>new Promise(r=>setTimeout(r,n))
@@ -102,8 +102,10 @@ function listen(){
  if(!capture||!canHear()||document.hidden||preparing||player||reading)return
  if(performance.now()<unlock){const next=gate;setTimeout(()=>{if(gate===next)listen()},Math.max(1,unlock-performance.now()+1));return}
  if(!sample()&&!prefs().commands&&!awaitingReread())return
- const phrase=(sample()||awaitingReread())&&/[\s-]/.test(word().word.trim())||task()?.method==='recall'
- capture.port.postMessage({type:'arm',generation:gate,phrase})
+ const wordCount=(sample()||awaitingReread())?word().word.trim().split(/[\s-]+/).filter(Boolean).length:0
+ const afterPhrase=afterRead()&&!wordCount&&phraseTail?.key===now()
+ capture.port.postMessage({type:'arm',generation:gate,phrase:wordCount>1||task()?.method==='recall',wordCount,
+   afterPhrase,afterFloor:afterPhrase?phraseTail.floor:0})
 }
 export function mute(cancel=true){
  cancelAuto()
@@ -115,7 +117,7 @@ export function mute(cancel=true){
  }
  idleCapture()
  if(stream)for(const tr of stream.getTracks()){tr.onended=null;tr.stop()}
- stream=null;capture=null;input?.close().catch(()=>{});input=null
+ stream=null;capture=null;phraseTail=null;input?.close().catch(()=>{});input=null
  reading=false;micButton();wave()
 }
 export async function microphone(){
@@ -165,30 +167,41 @@ export async function microphone(){
   mute();sync();toast(e.name==='NotAllowedError'?'麦克风权限未开启，仍可按 '+shortcut('confirm')+' 确认。':'麦克风暂不可用，请检查设备或使用手动学习。')
  }finally{if(opening===id)opening=0}
 }
+async function checkPhrase(d){
+ const node=capture,stamp=now()
+ if(!node||reading||(!sample()&&!awaitingReread()))return
+ try{
+  const result=await post('phraseEnd',{epoch:s.epoch,pauseId:s.pauseId,...target(),pcm:base64(d.audio),commands:prefs().commands,continuous:!!d.continuous})
+  if(result.complete&&d.generation===gate&&node===capture&&stamp===now()&&canHear()&&!player&&!preparing)
+   node.port.postMessage({type:'phraseEnd',generation:d.generation,id:d.id})
+ }catch{ /* The worklet retains the audio until the normal end of the pause. */ }
+}
 function message({data:d}){
  if(d.generation!==gate||!canHear()||preparing||player)return
  if(d.type==='meter'){meter=d.peak*4;return}
+ if(d.type==='phraseCheck'){void checkPhrase(d);return}
  if(d.type==='checkpoint'){if(probe?.seq===d.seq)probe.done(d.active?'busy':'idle');return}
  if(d.type==='onset'){onset=performance.now();speaking=true;holdAuto();status(afterRead()?'已记录 · 正在听':'正在听');return}
  if(!d.pcm)return
  const stamp=now(),epoch=pcmEpoch,pauseId=s.pauseId,t=target(),elapsed=duration(),control=s.voiceMode||'',manual=intervention
  const again=rehearse(),began=onset
+ if(d.multi)phraseTail={key:stamp,floor:d.afterFloor}
  speaking=false
  idleCapture()
- if(d.cut||pending>=3){
+ if((d.cut&&!d.multi)||pending>=3){
   listen()
   if(loaded()){sync();resumeAuto()}
-  else status(d.cut?'录音过长，请分开重读':'识别任务较多，请按 '+shortcut('confirm')+' 手动确认')
+  else status(d.cut?'持续收到声音 · 停顿后再试或按 '+shortcut('confirm')+' 确认':'识别任务较多，请按 '+shortcut('confirm')+' 手动确认')
   return
  }
  reading=true;pending++;sync()
  const reg=api('seal',{...t,read:sample(),commands:prefs().commands})
  seal=reg
- reg.then(({attempt})=>post('voice',{epoch:s.epoch,pauseId,attempt,pcm:base64(d.pcm),duration:elapsed,rehearse:again})).then(answer=>{
+ reg.then(({attempt})=>post('voice',{epoch:s.epoch,pauseId,attempt,pcm:base64(d.pcm),duration:elapsed,rehearse:again,cut:!!d.cut})).then(answer=>{
   if(epoch!==pcmEpoch)return
   if(stamp===now())reading=false
   if((s.voiceMode||'')!==control){listen();return}
-  return emit({...answer,control,manual,began},stamp)
+  return emit({...answer,control,manual,began,cut:!!d.cut},stamp)
  }).catch(err=>{
   if(epoch===pcmEpoch&&stamp===now()){
    reading=false
