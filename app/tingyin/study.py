@@ -112,7 +112,40 @@ class Study:
             else:
                 eligible=self.sense_slots(g)
                 for e in senses:e['available']=e['id'] in eligible
-        return dict(g=g,words=words,summary=summary,senses=senses)
+        past,recent=self.navigation(g)
+        return dict(g=g,words=words,summary=summary,senses=senses,canPrevious=bool(past),canRevisit=list(recent))
+
+    @staticmethod
+    def navigation(g):
+        # One word can occur several times in the same round. The recent
+        # overview is deduplicated, so navigate by position in the actual order.
+        order=g['order']
+        if g['current'] not in order:return [],{}
+        slots=g['slots']
+        def visited(i):
+            x=slots[i]
+            return not x.get('prior') and (x['state'] in ('done','skip','pending') or
+                   (x['state']=='void' and x.get('visited') and g['tasks'][str(x['e'])]['status'] in ('master','later')))
+        past=[i for i in order[:order.index(g['current'])] if visited(i)]
+        recent={slots[i]['e']:i for i in reversed(g.get('forward',[])) if visited(i)}
+        recent.update((slots[i]['e'],i) for i in past)
+        return past,{e:recent[e] for e in g['recent'] if e in recent}
+
+    def previous(self,g,eid=None):
+        past,recent=self.navigation(g)
+        if eid is None and not past:return
+        if eid is not None:need(eid in recent,'该词已不在本轮回看范围内。','STALE')
+        destination=past[-1] if eid is None else recent[eid]
+        # Keep the original live slot intact. A left arrow neither skips the
+        # word being left nor cancels any credit from the word being revisited.
+        forward=g.setdefault('forward',[])
+        if destination in forward:
+            del forward[forward.index(destination):]
+        else:
+            forward.append(g['current'])
+            forward.extend(reversed(past[past.index(destination)+1:]))
+        g['current']=destination
+        g['turn']+=1
 
     def sense_slots(self,g):
         at=g['current']
@@ -146,7 +179,18 @@ class Study:
         if i>=0:
             s=slots[i]
             if s['state']=='open':s['state']='skip'
+            if s['state']=='void':s['visited']=True
             g['recent']=([s['e']]+[x for x in g['recent'] if x!=s['e']])[:10]
+        # Retrace visited cards, including completed ones, before selecting
+        # unvisited work. Never move to a withdrawn or suspended slot.
+        while g.get('forward'):
+            destination=g['forward'].pop()
+            card=slots[destination]
+            if destination in g['order'] and not card.get('prior') and (
+                    card['state'] in (*UNFINISHED,'done') or card['state']=='void' and card.get('visited')):
+                g['current']=destination
+                g['turn']+=1
+                return
         idx=g['order'].index(i)+1 if i in g['order'] else 0
         order=g['order']
         valid=[p for p in range(idx,len(order)) if slots[order[p]]['state']=='open']
@@ -225,15 +269,18 @@ class Study:
             for i in todo:
                 s=g['slots'][i]
                 s.update(state='open',gen=s['gen']+1)
-            g.update(current=todo[0],order=todo,turn=turn+1)
+            g.update(current=todo[0],order=todo,turn=turn+1,forward=[])
         else:
             need(slot>=0,'已经到达本组末尾。','STALE')
-            if op=='next':
+            if op in ('previous','revisit'):
+                self.previous(g,p['eid'] if op=='revisit' else None)
+            elif op=='next':
                 if p.get('uncertain') and g['slots'][slot]['state']=='open' and g['tasks'][str(g['slots'][slot]['e'])]['method']=='read':
                     g['slots'][slot]['state']='pending'
                 self.advance(g)
             elif op in ('confirm','remember','fuzzy','forgot','listen'):
-                self.credit(g,slot,'read' if op=='confirm' else op,duration=max(0,min(600,float(p.get('duration',0)))))
+                if g['slots'][slot]['state']!='void':
+                    self.credit(g,slot,'read' if op=='confirm' else op,duration=max(0,min(600,float(p.get('duration',0)))))
                 if op in ('confirm','listen') or p.get('advance'):self.advance(g)
             else:raise Notice('当前操作不可用。')
         self.persist(g)

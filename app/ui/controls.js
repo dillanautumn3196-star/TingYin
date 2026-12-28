@@ -3,20 +3,20 @@ import {state as s,api,prefs,preferences,word,task,current} from './client.js'
 import {footer,input,choose,field,toggle,row,grid,opt,note,get,checked,ensure,tagItems,daysFrom,ask} from './forms.js'
 import {laterDialog,untilDate} from './library.js'
 import * as media from './media.js'
-import {keyDefs,pretty,shortcut} from './keys.js'
+import {keyDefs,binding,pretty,shortcut} from './keys.js'
 const reserved=['escape','tab','control','shift','alt','meta','f11','capslock','process','unidentified','dead','delete','backspace']
 
 export const cleanKey=k=>k===' '?'Space':k.length===1?k.toUpperCase():k
 export function hotkeys(){
  const v={}
- for(const k in keyDefs)v[(prefs().hotkeys[k]||keyDefs[k][1]).toLowerCase()]=k
+ for(const k in keyDefs)v[binding(k).toLowerCase()]=k
  return v
 }
-const commands={Next:'下一词',Previous:'回看',Repeat:'重听',Hint:'提示',Save:'收藏',Mastered:'已掌握',Skip:'明天再学',Pause:'暂停并监听 Resume',Resume:'继续或退出回看',Confirm:'确认',Cancel:'取消',Undo:'撤销',Finish:'结束学习',Show:'揭晓答案',Forgot:'忘记了','Not sure':'模糊',Remember:'记得'}
+const commands={Next:'下一词',Previous:'上一词',Repeat:'重听',Hint:'提示',Save:'收藏',Mastered:'已掌握',Skip:'明天再学',Pause:'暂停并监听 Resume',Resume:'继续',Confirm:'确认',Cancel:'取消',Undo:'撤销',Finish:'结束学习',Show:'揭晓答案',Forgot:'忘记了','Not sure':'模糊',Remember:'记得'}
 export function shortcutEditor(){
  dialog('操控与快捷键',note('选中键位后按下一个新键。输入文字时不会触发学习快捷键。')+
- '<div class="shortcut-fields">'+Object.entries(keyDefs).map(([k,[label,defaultKey]])=>{
-  let v=prefs().hotkeys[k]||defaultKey
+ '<div class="shortcut-fields">'+Object.entries(keyDefs).map(([k,[label]])=>{
+  const v=binding(k)
   return row(label,'',`<input data-hotkey="${k}" class="key" value="${esc(pretty(v))}" data-key="${esc(v)}" readonly>`)
  }).join('')+'</div>'+note('Ctrl + Z 撤销，F11 全屏，Esc 关闭弹层。')+
  '<details><summary>查看离线语音口令</summary><div class="shortcut-fields">'+Object.entries(commands).map(([k,v])=>row(v,'','<b>'+k+'</b>')).join('')+'</div></details>',
@@ -80,7 +80,8 @@ function modeMenu(){
 function options(){
  const e=word(),v=s.v
  dialog('学习选项',opt('controls','操控与节奏','调整麦克风用途、自动前进','tune')+
- (e&&v.g.kind!=='demo'?opt('later','暂时搁置','延后学习，保留原有次数','clock')+
+ (e&&v.g.kind!=='demo'?opt('recent','最近学习','查看本组最近学过的词','clock')+
+ opt('later','暂时搁置','延后学习，保留原有次数','clock')+
  opt('markTricky',e.tags.includes('易忘')?'取消易忘标记':'标为易忘','方便集中练习，不改变学习计划','repeat')+
  opt('studyTags','编辑标签',e.tags.join('、')||'给当前义项添加个人标签','cards'):'')+
  opt('focus',prefs().focus?'退出专注显示':'专注显示','收起次要工具栏','expand')+
@@ -94,7 +95,8 @@ function recent(){
   const e=s.v.words[id]
   const t=g.tasks[id]
   const n=g.slots.filter(x=>x.e===id&&x.state==='done'&&!x.prior).length
-  return `<div class="between recent"><div><b>${esc(e.word)}　</b> <small>${esc(e.ipa)}</small>
+  const title=s.v.canRevisit.includes(id)?btn('revisit',esc(e.word),'','link',id,'aria-label="回看 '+esc(e.word)+'"'):'<b>'+esc(e.word)+'</b>'
+  return `<div class="between recent"><div>${title}　<small>${esc(e.ipa)}</small>
    <p>${esc(e.meaning)} · ${t.status==='master'?'已掌握':t.status==='later'?'已延后':n+' / '+t.goal}</p></div>
    <div class="row mini">${ib('playRecent','重听','speaker',id)}${ib('favRecent','收藏','star',id,e.starred?'gold':'')}${ib('tagRecent','标签','cards',id)}</div></div>`
  })

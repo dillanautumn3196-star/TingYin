@@ -44,13 +44,13 @@ function show(v){
  if(word()){
   const n=v.g.slots.filter(x=>x.e===word().id&&x.state==='done'&&!x.prior).length
   s.stage=task().goal===1||!n?1:task().goal===2?3:Math.min(n+1,3)
-  s.mask=!!(prefs().listenFirst&&prefs().play&&task().method==='read'&&s.stage!==3&&!['done','pending'].includes(current().state))
+  s.mask=!!(prefs().listenFirst&&prefs().play&&task().method==='read'&&s.stage!==3&&!['done','pending','void'].includes(current().state))
  }
  render();tick(true);media.prepare()
 }
 async function act(op,args={}){
  const at=target()
- const leave=['confirm','next','sense','convert','master','later','undo','repair','listen'].includes(op)
+ const leave=['confirm','next','previous','revisit','sense','convert','master','later','undo','repair','listen'].includes(op)
  if(leave){
   const {promise,uncertain}=media.stopTurn()
   if(op==='next'&&uncertain)args.uncertain=true
@@ -128,8 +128,16 @@ async function perform(a,val,el){
     }
     if(a==='master'){const w=word().word;await act('master');toast('已掌握 '+w,'undo');return}
     if(a==='next')return act('next')
+    if(a==='revisit'){hideToast();close();return act('revisit',{eid:+val})}
+    if(a==='previous'){
+       if(!s.v.canPrevious){toast('已经是本轮第一个词');return}
+       hideToast();return act('previous')
+    }
     if(a==='confirm'&&task().method==='read')return act('confirm')
-    if(a==='hint'){s.hint=true;render();return}
+    if(a==='hint'||(a==='reveal'&&task().method==='read')){
+       if(task().method==='read')s.mask=false
+       s.hint=true;render();return
+    }
     if(a==='example'){s.example=!s.example;render();return}
     if(a==='reveal'&&task().method==='recall'){s.reveal=true;render();return}
     if(a==='rate'&&s.reveal)return act(val)
@@ -144,8 +152,9 @@ function run(a,val='',el=null,bound=null){
  }
  chain=chain.then(job,job);return chain
 }
-let down=''
+let down='',pointerFocus=false
 document.addEventListener('pointerdown',e=>{
+ pointerFocus=!!s.v
  if(s.v&&e.target.closest('button[data-a]'))media.cancelAuto()
  down=s.v&&e.target.closest('.study')?s.v.g.id+':'+s.v.g.turn:''
 })
@@ -158,10 +167,14 @@ document.addEventListener('click',e=>{
 })
 
 window.addEventListener('keydown',e=>{
+ if(e.key==='Tab')pointerFocus=false
  if(s.view!=='study'||e.isComposing||modal.open||e.altKey||e.metaKey||e.target.closest('input,select,textarea,[contenteditable]'))return
  const key=cleanKey(e.key).toLowerCase()
- if(e.target.closest('button')&&['enter','space'].includes(key)&&e.target.matches(':focus-visible'))return
  const op=e.ctrlKey?(key==='z'?'undo':null):hotkeys()[key]
+ // Chromium switches a mouse-focused replay button to :focus-visible as
+ // Enter is pressed. Only deliberate keyboard focus should own that key.
+ if(e.target.closest('button')&&['enter','space'].includes(key)&&e.target.matches(':focus-visible')&&
+    !(pointerFocus&&op==='reveal'&&e.target.closest('.study')))return
  if(!op)return
  e.preventDefault()
  if(e.repeat)return
@@ -170,7 +183,7 @@ window.addEventListener('keydown',e=>{
  if(['next','confirm'].includes(op)&&(performance.now()-voice<300||turn===lastVoiceTurn))return
  // Separate key releases mean separate skips, even with a slow disk. Voice
  // transitions, overlays, group changes and machine locks invalidate the queue.
- const bound=op==='next'?()=>s.v?.g.id===gid&&voice===lastVoiceMove&&power===s.pauseId&&!!word()&&!modal.open:turn
+ const bound=['next','previous'].includes(op)?()=>s.v?.g.id===gid&&voice===lastVoiceMove&&power===s.pauseId&&!!word()&&!modal.open:turn
  if(['forgot','fuzzy','remember'].includes(op))run('rate',op,null,bound)
  else run(op,'',null,bound)
 })
@@ -228,18 +241,18 @@ async function spoken({answer:r,key}){
  if(a==='pause'&&media.live()){
    media.stopTurn();s.paused=true;s.voiceMode='pause';render();media.listenAgain();return
  }
- if(['skip','finish','previous'].includes(a)&&media.live()){
+ if(['skip','finish'].includes(a)&&media.live()){
    s.voiceMode=a
-   await perform(a==='previous'?'recent':a)
+   await perform(a)
    if(modal.open){
     const tip=document.createElement('p');tip.className='note'
-    tip.textContent=a==='previous'?'麦克风开 · 说 Resume 返回':'麦克风开 · 说 Confirm 确认，Cancel 取消'
+    tip.textContent='麦克风开 · 说 Confirm 确认，Cancel 取消'
     $('.dbody').prepend(tip)
     media.listenAgain()
    }else s.voiceMode=''
    return
  }
- if(a==='next'||a==='auto'||a==='listened'){lastVoiceMove=performance.now();lastVoiceTurn=key}
+ if(a==='next'||a==='previous'||a==='auto'||a==='listened'){lastVoiceMove=performance.now();lastVoiceTurn=key}
  if(a==='retry'||a==='unknown'||a==='stale'){
    media.listenAgain()
    if(current().state==='done'){media.resumeAuto();return}
@@ -249,7 +262,7 @@ async function spoken({answer:r,key}){
  }
  const previous=a==='auto'&&task().method==='read'&&prefs().readDelay===.18&&current().origin==='mic'?
    {text:word().word,confidence:s.confidence}:null
- const op=({auto:'next',listened:'listened',repeat:'sound',previous:'recent',forgot:'rate',fuzzy:'rate',remember:'rate'})[a]||a
+ const op=({auto:'next',listened:'listened',repeat:'sound',forgot:'rate',fuzzy:'rate',remember:'rate'})[a]||a
  try{
   if(op==='listened')return await act('listen')
   await perform(op,a)

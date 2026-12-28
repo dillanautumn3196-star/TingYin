@@ -14,6 +14,7 @@ def invalidate(s,state):
     s.update(state=state,gen=s['gen']+1)
 
 def reopen(g,index):
+    g.pop('forward',None)
     g['current']=index
     if index not in g['order']:
         g['order'].insert(0,index)

@@ -357,6 +357,7 @@ th,td{padding:10px 7px;border-bottom:1px solid var(--line);overflow-wrap:anywher
 .preset-grid{margin-bottom:10px}
 .recent{border-bottom:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}
 .recent small,.recent p{font-size:14px}
+.recent .link{min-height:26px;padding:0;font-size:16px;white-space:normal;text-align:left;overflow-wrap:anywhere}
 .focus .shortline,.focus .head-left,.focus .head-right>.ib,.focus .pos{transition:opacity .26s}
 .focus.resting:not(:focus-within) .shortline,.focus.resting:not(:focus-within) .head-left,.focus.resting:not(:focus-within) .head-right>.ib,.focus.resting:not(:focus-within) .pos{opacity:0;pointer-events:none}
 @media(max-width:990px){.stat{padding:14px}.stats-grid{gap:9px}.stat b{font-size:22px}.plot{padding:16px}}

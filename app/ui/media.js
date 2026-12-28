@@ -16,7 +16,7 @@ export const status=text=>{const t=$('#status');if(t)t.textContent=text}
 const playable=()=>word()&&!s.paused&&!modal&&s.view==='study'
 const listens=()=>playable()&&(!document.hidden||task().method==='listen'&&prefs().background)
 const now=()=>s.v?.g.id+':'+s.v?.g.turn
-const loaded=()=>current()?.state==='done'
+const loaded=()=>['done','void'].includes(current()?.state)
 const afterRead=()=>task()?.method==='read'&&loaded()
 const delaySeconds=()=>task()?.method==='read'?prefs().readDelay:prefs().auto
 const rehearse=()=>!s.voiceMode&&afterRead()&&prefs().readMic
@@ -89,6 +89,10 @@ export function sync(){
    const count=s.v.g.slots.filter(x=>x.e===word().id&&x.state==='done'&&!x.prior).length
    const extra=prefs().confidence&&current().origin==='mic'&&Number.isInteger(s.confidence)?'识别置信度 '+s.confidence+'/100':'可以继续'
    status(task().method==='read'?'已记录 '+count+' / '+task().goal+' · '+extra:'已记录本次自评')
+   if(s.v.g.forward?.length){
+     const state=task().status==='master'?'已掌握':task().status==='later'?'已延后':'已记录'
+     status(state+' · 回看不重复计次，按 '+shortcut('next')+' 继续')
+   }
  }else if(current().state==='pending')status('上次收音待确认 · 可以重读或按 '+shortcut('confirm')+' 确认')
  else if(task().method==='listen')status('纯听模式')
  else if(task().method==='recall')status(s.reveal?'请选择实际记忆情况':'想好后揭晓答案')
@@ -281,6 +285,7 @@ export function heardAgain(manual){
 }
 export function auto(){
  cancelAuto()
+ if(s.v?.g.forward?.length)return
  const total=delaySeconds()*1000
  if(!total||!loaded()||!playable()||busy()||preparing)return
  schedule({key:now(),due:performance.now()+total,total},total)

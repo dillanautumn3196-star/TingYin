@@ -13,7 +13,7 @@ from tingyin.app import Library, Notice
 from tingyin.store import need,pack,unpack
 os.chdir(ROOT)
 TOKEN=secrets.token_urlsafe(32)
-BUILD='TingYin-Windows-1-3'
+BUILD='TingYin-Windows-1-3-1'
 
 def voice_pcm(data):
     # Mono signed 16-bit 16 kHz, bounded by the longest worklet window
@@ -210,8 +210,8 @@ def main():
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url+'/health',timeout=2) as reply:
             running=reply.read(60)
             if running==BUILD.encode():return launch(url,folder,duplicate=True)
-            if running.startswith(b'TingYin-Windows-1-2'):
-                raise Notice('请先关闭正在运行的旧版听音窗口，等待几秒，再打开听音 1.3。词书和进度会自动保留。')
+            if running.startswith((b'TingYin-Windows-1-2',b'TingYin-Windows-1-3')):
+                raise Notice('请先关闭正在运行的旧版听音窗口，等待几秒，再打开听音 1.3.1。词书和进度会自动保留。')
         raise Notice('电脑本地端口被占用，请关闭其他听音窗口后再试。')
     with host:
         host.setup_app(folder,test)

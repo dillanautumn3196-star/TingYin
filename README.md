@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/dillanautumn3196-star/TingYin/releases/latest"><strong>下载 Windows 版</strong></a> ·
-  <a href="#开始跟读">开始跟读</a> ·
+  <a href="#使用概要">使用概要</a> ·
   <a href="#为什么做听音">为什么做听音</a>
 </p>
 
@@ -29,9 +29,13 @@
 
 听到 **cargo**，就跟着读一遍。听音识别到这个词后，会自动切换到下一个词。
 
-想再听一遍，说 **Repeat**。想收藏这个词，说 **Save**。也可以按 <kbd>R</kbd> 重听、按 <kbd>S</kbd> 收藏，或按 <kbd>←</kbd> 回看上一个词。
+想再听一遍，说 **Repeat**。想收藏这个词，说 **Save**。也可以按 <kbd>R</kbd> 重听、按 <kbd>S</kbd> 收藏。
 
-在自习室不方便开口，可以切换到「安静学习」，默读完按 <kbd>F</kbd> 确认并继续，也可以用 <kbd>→</kbd> 直接跳到下一词。
+在自习室不方便开口，可以切换到「安静学习」。遇到隐藏的中文释义，按 <kbd>Enter</kbd> 就能展开。默读完按 <kbd>F</kbd> 确认并继续，也可以用 <kbd>→</kbd> 直接跳到下一词。
+
+按 <kbd>←</kbd>、点左箭头或说 **Previous**，就能回到本轮的上一词。按 <kbd>→</kbd> 沿原顺序前进。回看已完成的词不会重复计次。
+
+点「最近学习」可以查看总览，点绿色单词就能回看。窗口较矮时，也可以从右上角的「更多」打开总览。
 
 ## 为什么做听音
 

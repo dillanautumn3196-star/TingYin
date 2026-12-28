@@ -78,7 +78,7 @@ export function study(){
  <div class="row head-right">${g.current>=0?btn('mic','开启麦克风','micOff','mic'):''}${switchTheme()}${ib('screen','全屏 · F11',document.fullscreenElement?'collapse':'expand')}${ib('more','更多','more')}</div>
  </header>`
  if(!e)return `<main class="study">${head}${endScreen(g,summary,count)}</main>`
- const recall=t.method==='recall',listen=t.method==='listen',done=slot.state==='done',revealed=done||s.hint||s.reveal
+ const recall=t.method==='recall',listen=t.method==='listen',done=['done','void'].includes(slot.state),revealed=done||s.hint||s.reveal
  const stage=s.stage||1
  let seeEn=(!recall||g.direction==='en'||s.audioMissing||revealed)&&!s.mask
  let seeZh=(recall?g.direction==='zh':stage===1||listen)||revealed
@@ -101,7 +101,7 @@ export function study(){
   }
  }
  const label=listen?'纯听':s.audioMissing?'无音频 · 看英文，想词义':recall?({en:'看英文，想中文',zh:'看中文，想英文',audio:'听发音，想词义'}[g.direction]):stage===1?'认识单词':stage===2?'回想词义':'独立跟读'
- const hint=btn('hint','显示释义','down','quiet hint')
+ const hint=btn('hint','显示释义 <kbd>'+esc(shortcut('reveal'))+'</kbd>','down','quiet hint')
  let foot=''
  if(s.paused)foot=btn('pause','继续学习','play','primary large')
  else if(recall){
@@ -110,7 +110,8 @@ export function study(){
   else foot=[['forgot','忘记了'],['fuzzy','模糊'],['remember','记得']].map(([k,v],i)=>btn('rate',v+'<kbd>'+esc(shortcut(k))+'</kbd>','',i===2?'primary':'secondary',k)).join('')
  }else if(listen)foot=btn('pause',s.paused?'继续播放':'暂停播放',s.paused?'play':'pause','primary large')
  else foot=btn('confirm',(done?'继续学习':'已跟读并继续')+' <kbd>'+esc(shortcut('confirm'))+'</kbd>',done?'arrow':'check','primary large')
- const back=ib('recent','回看上一词 · '+shortcut('recent'),'left','','step')
+ const prevLabel=esc('上一词 · '+shortcut('previous'))
+ const back=btn('previous','','left','ib step','',`aria-label="${prevLabel}" title="${prevLabel}" ${s.v.canPrevious?'':'disabled'}`)
  const next=ib('next','下一词，不计次数 · '+shortcut('next'),'right','','step')
  return `<main class="study ${prefs().focus?'focus':''}">
  ${head}
